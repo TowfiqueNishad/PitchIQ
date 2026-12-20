@@ -202,6 +202,44 @@
   animation: spin-ball 1.05s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
 }
 
+@keyframes ball-float {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes ball-slow-spin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes orbit-tilt {
+  0% {
+    transform: rotateX(68deg) rotateZ(0deg);
+  }
+  100% {
+    transform: rotateX(68deg) rotateZ(360deg);
+  }
+}
+
+.animate-ball-float {
+  animation: ball-float 3.6s ease-in-out infinite;
+}
+.animate-ball-slow-spin {
+  animation: ball-slow-spin 12s linear infinite;
+}
+.animate-orbit-tilt {
+  animation: orbit-tilt 7s linear infinite;
+}
+
 @keyframes data-line-pulse {
   0% {
     transform: translateX(-100%);
@@ -220,7 +258,10 @@
   .floodlight-beam-left,
   .floodlight-beam-right,
   .conic-border-spin,
-  .animate-data-line {
+  .animate-data-line,
+  .animate-ball-float,
+  .animate-ball-slow-spin,
+  .animate-orbit-tilt {
     animation: none !important;
   }
 }

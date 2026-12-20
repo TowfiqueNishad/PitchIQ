@@ -78,36 +78,52 @@ function LeatherBallMesh({ spinBoost }: { spinBoost: boolean }) {
   );
 }
 
-function FallbackCricketBall({ spinBoost }: { spinBoost: boolean }) {
+function FallbackCricketBall({
+  spinBoost,
+  reducedMotion,
+}: {
+  spinBoost: boolean;
+  reducedMotion: boolean;
+}) {
   return (
     <div className="w-full h-full flex items-center justify-center">
-      <div
-        className={`relative h-44 w-44 rounded-full shadow-[0_0_55px_rgba(225,6,0,0.55),inset_-18px_-18px_36px_rgba(0,0,0,0.65)] border-2 border-neongreen/50 ${
-          spinBoost ? "animate-cricket-spin" : ""
-        }`}
-        style={{
-          background: "radial-gradient(circle at 32% 30%, #FF3B30, #C8102E 52%, #5C0505 100%)",
-        }}
-      >
-        <svg viewBox="0 0 180 180" className="w-full h-full">
-          <path
-            d="M 28 40 C 70 82, 110 112, 152 146"
-            stroke="#F5F7FA"
-            strokeWidth="5"
-            strokeDasharray="8 6"
-            strokeLinecap="round"
-            fill="none"
-          />
-          <path
-            d="M 38 30 C 80 72, 120 102, 162 136"
-            stroke="#39FF88"
-            strokeWidth="2.5"
-            strokeDasharray="5 7"
-            strokeLinecap="round"
-            fill="none"
-            opacity="0.8"
-          />
-        </svg>
+      <div className={`relative flex items-center justify-center ${reducedMotion ? "" : "animate-ball-float"}`}>
+        {/* Rotating electric-cyan neon orbit halo */}
+        <div
+          aria-hidden="true"
+          className={`pointer-events-none absolute h-56 w-56 rounded-full border-2 border-electriccyan/50 shadow-[0_0_24px_rgba(0,229,255,0.35)] ${
+            reducedMotion ? "" : "animate-orbit-tilt"
+          }`}
+        />
+        {/* Rotating 3D-shaded red leather cricket ball */}
+        <div
+          className={`relative h-44 w-44 rounded-full shadow-[0_0_55px_rgba(225,6,0,0.55),inset_-18px_-18px_36px_rgba(0,0,0,0.65)] border-2 border-neongreen/50 ${
+            reducedMotion ? "" : spinBoost ? "animate-cricket-spin" : "animate-ball-slow-spin"
+          }`}
+          style={{
+            background: "radial-gradient(circle at 32% 30%, #FF3B30, #C8102E 52%, #5C0505 100%)",
+          }}
+        >
+          <svg viewBox="0 0 180 180" className="w-full h-full">
+            <path
+              d="M 28 40 C 70 82, 110 112, 152 146"
+              stroke="#F5F7FA"
+              strokeWidth="5"
+              strokeDasharray="8 6"
+              strokeLinecap="round"
+              fill="none"
+            />
+            <path
+              d="M 38 30 C 80 72, 120 102, 162 136"
+              stroke="#39FF88"
+              strokeWidth="2.5"
+              strokeDasharray="5 7"
+              strokeLinecap="round"
+              fill="none"
+              opacity="0.8"
+            />
+          </svg>
+        </div>
       </div>
     </div>
   );
@@ -117,7 +133,7 @@ export function CricketBall3D({ spinBoost = false }: { spinBoost?: boolean }) {
   const { isLowEnd, reducedMotion } = useEffects();
 
   if (isLowEnd || reducedMotion) {
-    return <FallbackCricketBall spinBoost={spinBoost} />;
+    return <FallbackCricketBall spinBoost={spinBoost} reducedMotion={reducedMotion} />;
   }
 
   return (

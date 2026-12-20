@@ -219,9 +219,6 @@ export default function HomePage() {
           {/* 3D Interactive Cricket Ball */}
           <div className="lg:col-span-5 h-64 sm:h-72 relative flex items-center justify-center">
             <CricketBall3D spinBoost={ballSpinning} />
-            <div className="pointer-events-none absolute bottom-1 text-[10px] font-hud uppercase tracking-widest text-electriccyan/80">
-              Move cursor or tilt device • 3D Leather Seam
-            </div>
           </div>
         </div>
       </section>
