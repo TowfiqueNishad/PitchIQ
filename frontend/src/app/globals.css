@@ -1,0 +1,226 @@
+@import "@fontsource/inter/400.css";
+@import "@fontsource/inter/500.css";
+@import "@fontsource/inter/600.css";
+@import "@fontsource/inter/700.css";
+@import "@fontsource/orbitron/600.css";
+@import "@fontsource/orbitron/700.css";
+@import "@fontsource/orbitron/800.css";
+@import "@fontsource/rajdhani/500.css";
+@import "@fontsource/rajdhani/600.css";
+@import "@fontsource/rajdhani/700.css";
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --bg-primary: #eef4f1;
+    --bg-surface: rgba(255, 255, 255, 0.86);
+    --bg-elevated: rgba(232, 245, 238, 0.9);
+    --text-primary: #07120e;
+    --text-secondary: #2e4b40;
+    --border-subtle: rgba(11, 61, 46, 0.2);
+    --hud-glow: rgba(11, 61, 46, 0.12);
+    --accent-primary: #0b6e4f;
+    --accent-cyan: #007ea7;
+  }
+
+  .dark {
+    --bg-primary: #05070a;
+    --bg-surface: rgba(10, 20, 18, 0.72);
+    --bg-elevated: rgba(11, 61, 46, 0.35);
+    --text-primary: #f5f7fa;
+    --text-secondary: #9ab3aa;
+    --border-subtle: rgba(57, 255, 136, 0.22);
+    --hud-glow: rgba(57, 255, 136, 0.14);
+    --accent-primary: #39ff88;
+    --accent-cyan: #00e5ff;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
+    font-family: "Inter", system-ui, sans-serif;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: "Orbitron", "Rajdhani", system-ui, sans-serif;
+    letter-spacing: 0.01em;
+  }
+
+  /* Accessible neon keyboard focus rings */
+  *:focus-visible {
+    outline: 2px solid #39ff88;
+    outline-offset: 2px;
+    box-shadow: 0 0 12px rgba(57, 255, 136, 0.55);
+  }
+}
+
+/* Glassmorphism HUD surface with scanline + noise */
+.stadium-card,
+.hud-surface {
+  position: relative;
+  background: var(--bg-surface);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--border-subtle);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.28), inset 0 0 18px var(--hud-glow);
+  @apply rounded-2xl transition-all duration-300;
+}
+
+.dark .hud-scanlines::after {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: repeating-linear-gradient(
+    0deg,
+    rgba(245, 247, 250, 0.025) 0px,
+    rgba(245, 247, 250, 0.025) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+  opacity: 0.55;
+}
+
+/* HUD Corner Brackets */
+.hud-brackets {
+  position: relative;
+}
+.hud-brackets::before,
+.hud-brackets::after {
+  content: "";
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  pointer-events: none;
+  border-color: #39ff88;
+  opacity: 0.7;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+.hud-brackets::before {
+  top: -1px;
+  left: -1px;
+  border-top: 2px solid #39ff88;
+  border-left: 2px solid #39ff88;
+  border-top-left-radius: 10px;
+}
+.hud-brackets::after {
+  bottom: -1px;
+  right: -1px;
+  border-bottom: 2px solid #00e5ff;
+  border-right: 2px solid #00e5ff;
+  border-bottom-right-radius: 10px;
+}
+
+/* Scoreboard numbers */
+.scoreboard-num {
+  font-family: "Orbitron", "Rajdhani", monospace;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+
+/* Volumetric floodlight beams */
+@keyframes beam-sweep-left {
+  0%,
+  100% {
+    transform: rotate(-18deg) scaleY(1);
+    opacity: 0.22;
+  }
+  50% {
+    transform: rotate(-6deg) scaleY(1.06);
+    opacity: 0.36;
+  }
+}
+
+@keyframes beam-sweep-right {
+  0%,
+  100% {
+    transform: rotate(18deg) scaleY(1);
+    opacity: 0.18;
+  }
+  50% {
+    transform: rotate(6deg) scaleY(1.08);
+    opacity: 0.32;
+  }
+}
+
+.floodlight-beam-left {
+  animation: beam-sweep-left 14s ease-in-out infinite;
+  transform-origin: top left;
+}
+.floodlight-beam-right {
+  animation: beam-sweep-right 16s ease-in-out infinite;
+  transform-origin: top right;
+}
+
+/* Perspective glowing pitch grid floor */
+.pitch-grid-floor {
+  background-image: linear-gradient(to right, rgba(57, 255, 136, 0.16) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(0, 229, 255, 0.14) 1px, transparent 1px);
+  background-size: 48px 48px;
+  transform: perspective(560px) rotateX(68deg);
+  transform-origin: bottom center;
+  mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.85), transparent 85%);
+  -webkit-mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.85), transparent 85%);
+}
+
+/* Animated conic border for MagneticButton hover */
+@keyframes conic-rotate {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+.conic-border-spin {
+  animation: conic-rotate 2.4s linear infinite;
+}
+
+@keyframes spin-ball {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-cricket-spin {
+  animation: spin-ball 1.05s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
+@keyframes data-line-pulse {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(200%);
+  }
+}
+
+.animate-data-line {
+  animation: data-line-pulse 3.2s linear infinite;
+}
+
+/* Reduced motion overrides */
+@media (prefers-reduced-motion: reduce) {
+  .floodlight-beam-left,
+  .floodlight-beam-right,
+  .conic-border-spin,
+  .animate-data-line {
+    animation: none !important;
+  }
+}

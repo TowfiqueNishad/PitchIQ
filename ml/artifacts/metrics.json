@@ -1,0 +1,14 @@
+{
+  "this_run_test": {
+    "accuracy": 0.3923,
+    "balanced_accuracy": 0.4041,
+    "f1_macro": 0.3828,
+    "roc_auc_macro": 0.6605
+  },
+  "notebook_test": {
+    "accuracy": 0.3923,
+    "balanced_accuracy": 0.4041,
+    "f1_macro": 0.3828,
+    "roc_auc_macro": 0.6605
+  }
+}

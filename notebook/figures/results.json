@@ -1,0 +1,727 @@
+{
+  "best_model": "CatBoost",
+  "val_results": {
+    "Baseline (majority)": {
+      "accuracy": 0.3282,
+      "balanced_accuracy": 0.25,
+      "precision_macro": 0.0821,
+      "recall_macro": 0.25,
+      "f1_macro": 0.1236,
+      "precision_weighted": 0.1077,
+      "recall_weighted": 0.3282,
+      "f1_weighted": 0.1622,
+      "roc_auc_macro": 0.5,
+      "roc_auc_weighted": 0.5,
+      "mcc": 0.0,
+      "log_loss": 24.2134
+    },
+    "KNN": {
+      "accuracy": 0.337,
+      "balanced_accuracy": 0.3616,
+      "precision_macro": 0.3274,
+      "recall_macro": 0.3616,
+      "f1_macro": 0.3264,
+      "precision_weighted": 0.3513,
+      "recall_weighted": 0.337,
+      "f1_weighted": 0.3329,
+      "roc_auc_macro": 0.6223,
+      "roc_auc_weighted": 0.6044,
+      "mcc": 0.1085,
+      "log_loss": 1.3355
+    },
+    "Decision Tree": {
+      "accuracy": 0.3439,
+      "balanced_accuracy": 0.3607,
+      "precision_macro": 0.336,
+      "recall_macro": 0.3607,
+      "f1_macro": 0.3374,
+      "precision_weighted": 0.3618,
+      "recall_weighted": 0.3439,
+      "f1_weighted": 0.3474,
+      "roc_auc_macro": 0.6221,
+      "roc_auc_weighted": 0.6028,
+      "mcc": 0.1139,
+      "log_loss": 1.3216
+    },
+    "Logistic Regression": {
+      "accuracy": 0.3635,
+      "balanced_accuracy": 0.3781,
+      "precision_macro": 0.3506,
+      "recall_macro": 0.3781,
+      "f1_macro": 0.3553,
+      "precision_weighted": 0.3727,
+      "recall_weighted": 0.3635,
+      "f1_weighted": 0.3636,
+      "roc_auc_macro": 0.6329,
+      "roc_auc_weighted": 0.6141,
+      "mcc": 0.1335,
+      "log_loss": 1.296
+    },
+    "Naive Bayes": {
+      "accuracy": 0.2692,
+      "balanced_accuracy": 0.3541,
+      "precision_macro": 0.3377,
+      "recall_macro": 0.3541,
+      "f1_macro": 0.2638,
+      "precision_weighted": 0.3791,
+      "recall_weighted": 0.2692,
+      "f1_weighted": 0.2714,
+      "roc_auc_macro": 0.6062,
+      "roc_auc_weighted": 0.5831,
+      "mcc": 0.1085,
+      "log_loss": 1.9363
+    },
+    "SVM (linear)": {
+      "accuracy": 0.3639,
+      "balanced_accuracy": 0.3758,
+      "precision_macro": 0.356,
+      "recall_macro": 0.3758,
+      "f1_macro": 0.3621,
+      "precision_weighted": 0.3688,
+      "recall_weighted": 0.3639,
+      "f1_weighted": 0.3643,
+      "roc_auc_macro": 0.629,
+      "roc_auc_weighted": 0.6097,
+      "mcc": 0.126,
+      "log_loss": 1.2961
+    },
+    "Neural Network (MLP)": {
+      "accuracy": 0.3524,
+      "balanced_accuracy": 0.3725,
+      "precision_macro": 0.3486,
+      "recall_macro": 0.3725,
+      "f1_macro": 0.3414,
+      "precision_weighted": 0.3735,
+      "recall_weighted": 0.3524,
+      "f1_weighted": 0.3479,
+      "roc_auc_macro": 0.6379,
+      "roc_auc_weighted": 0.6171,
+      "mcc": 0.1272,
+      "log_loss": 1.2895
+    },
+    "Random Forest": {
+      "accuracy": 0.36,
+      "balanced_accuracy": 0.3735,
+      "precision_macro": 0.348,
+      "recall_macro": 0.3735,
+      "f1_macro": 0.3507,
+      "precision_weighted": 0.3697,
+      "recall_weighted": 0.36,
+      "f1_weighted": 0.3582,
+      "roc_auc_macro": 0.6416,
+      "roc_auc_weighted": 0.6212,
+      "mcc": 0.129,
+      "log_loss": 1.2684
+    },
+    "Gradient Boosting": {
+      "accuracy": 0.3669,
+      "balanced_accuracy": 0.3693,
+      "precision_macro": 0.3602,
+      "recall_macro": 0.3693,
+      "f1_macro": 0.3616,
+      "precision_weighted": 0.3705,
+      "recall_weighted": 0.3669,
+      "f1_weighted": 0.3657,
+      "roc_auc_macro": 0.6367,
+      "roc_auc_weighted": 0.6157,
+      "mcc": 0.1245,
+      "log_loss": 1.2626
+    },
+    "XGBoost": {
+      "accuracy": 0.3673,
+      "balanced_accuracy": 0.3727,
+      "precision_macro": 0.3653,
+      "recall_macro": 0.3727,
+      "f1_macro": 0.3617,
+      "precision_weighted": 0.3764,
+      "recall_weighted": 0.3673,
+      "f1_weighted": 0.3642,
+      "roc_auc_macro": 0.6364,
+      "roc_auc_weighted": 0.615,
+      "mcc": 0.1288,
+      "log_loss": 1.2657
+    },
+    "LightGBM": {
+      "accuracy": 0.3639,
+      "balanced_accuracy": 0.3566,
+      "precision_macro": 0.3515,
+      "recall_macro": 0.3566,
+      "f1_macro": 0.3523,
+      "precision_weighted": 0.3654,
+      "recall_weighted": 0.3639,
+      "f1_weighted": 0.3629,
+      "roc_auc_macro": 0.6345,
+      "roc_auc_weighted": 0.6144,
+      "mcc": 0.1174,
+      "log_loss": 1.2652
+    },
+    "CatBoost": {
+      "accuracy": 0.375,
+      "balanced_accuracy": 0.3816,
+      "precision_macro": 0.3675,
+      "recall_macro": 0.3816,
+      "f1_macro": 0.3659,
+      "precision_weighted": 0.3833,
+      "recall_weighted": 0.375,
+      "f1_weighted": 0.371,
+      "roc_auc_macro": 0.644,
+      "roc_auc_weighted": 0.6241,
+      "mcc": 0.1418,
+      "log_loss": 1.2573
+    },
+    "Deep Neural Network": {
+      "accuracy": 0.3658,
+      "balanced_accuracy": 0.383,
+      "precision_macro": 0.3549,
+      "recall_macro": 0.383,
+      "f1_macro": 0.3556,
+      "precision_weighted": 0.3783,
+      "recall_weighted": 0.3658,
+      "f1_weighted": 0.3637,
+      "roc_auc_macro": 0.6329,
+      "roc_auc_weighted": 0.6117,
+      "mcc": 0.1394,
+      "log_loss": 1.2823
+    }
+  },
+  "strategies": [
+    {
+      "model": "Logistic Regression",
+      "strategy": "No balancing",
+      "Macro F1": 0.3459,
+      "Balanced accuracy": 0.3447,
+      "Wicketkeeper recall": 0.1535,
+      "ROC AUC": 0.633
+    },
+    {
+      "model": "Logistic Regression",
+      "strategy": "Class weights",
+      "Macro F1": 0.352,
+      "Balanced accuracy": 0.3723,
+      "Wicketkeeper recall": 0.4567,
+      "ROC AUC": 0.6321
+    },
+    {
+      "model": "Logistic Regression",
+      "strategy": "SMOTE",
+      "Macro F1": 0.3492,
+      "Balanced accuracy": 0.3721,
+      "Wicketkeeper recall": 0.4646,
+      "ROC AUC": 0.6323
+    },
+    {
+      "model": "Random Forest",
+      "strategy": "No balancing",
+      "Macro F1": 0.3417,
+      "Balanced accuracy": 0.339,
+      "Wicketkeeper recall": 0.1614,
+      "ROC AUC": 0.6411
+    },
+    {
+      "model": "Random Forest",
+      "strategy": "Class weights",
+      "Macro F1": 0.353,
+      "Balanced accuracy": 0.376,
+      "Wicketkeeper recall": 0.4606,
+      "ROC AUC": 0.6403
+    },
+    {
+      "model": "Random Forest",
+      "strategy": "SMOTE",
+      "Macro F1": 0.3591,
+      "Balanced accuracy": 0.3772,
+      "Wicketkeeper recall": 0.4331,
+      "ROC AUC": 0.6418
+    }
+  ],
+  "smote": {
+    "Allrounder": {
+      "before SMOTE": 3475,
+      "after SMOTE": 3998,
+      "synthetic added": 523
+    },
+    "Batsman": {
+      "before SMOTE": 3512,
+      "after SMOTE": 3998,
+      "synthetic added": 486
+    },
+    "Bowler": {
+      "before SMOTE": 3998,
+      "after SMOTE": 3998,
+      "synthetic added": 0
+    },
+    "Wicketkeeper": {
+      "before SMOTE": 1184,
+      "after SMOTE": 3998,
+      "synthetic added": 2814
+    }
+  },
+  "split": {
+    "Train": 12169,
+    "Validation": 2608,
+    "Test": 2608
+  },
+  "clustering": {
+    "K-Means": {
+      "silhouette": 0.2293,
+      "ARI vs true positions": 0.0012
+    },
+    "Gaussian Mixture": {
+      "silhouette": 0.2294,
+      "ARI vs true positions": 0.0026
+    },
+    "Hierarchical (Ward, 3,000 sample)": {
+      "silhouette": 0.2276,
+      "ARI vs true positions": 0.0004
+    },
+    "K-Means with k = 4": {
+      "silhouette": 0.2258,
+      "ARI vs true positions": 0.0017
+    }
+  },
+  "pca": {
+    "n80": 9,
+    "n90": 18,
+    "two_pc": 38.1,
+    "n_features": 70
+  },
+  "semi": {
+    "2.0": {
+      "Label Spreading (semi-supervised)": 0.5416,
+      "Logistic Regression (labelled only)": 0.5855
+    },
+    "5.0": {
+      "Label Spreading (semi-supervised)": 0.5525,
+      "Logistic Regression (labelled only)": 0.6135
+    },
+    "10.0": {
+      "Label Spreading (semi-supervised)": 0.5605,
+      "Logistic Regression (labelled only)": 0.6166
+    },
+    "25.0": {
+      "Label Spreading (semi-supervised)": 0.5832,
+      "Logistic Regression (labelled only)": 0.6195
+    },
+    "50.0": {
+      "Label Spreading (semi-supervised)": 0.6037,
+      "Logistic Regression (labelled only)": 0.6299
+    }
+  },
+  "dnn": {
+    "epochs": 17,
+    "best_epoch": 9
+  },
+  "cv_folds": {
+    "KNN": [
+      0.6164,
+      0.6168,
+      0.6276,
+      0.6091,
+      0.6176
+    ],
+    "Decision Tree": [
+      0.6239,
+      0.6221,
+      0.6447,
+      0.6157,
+      0.6209
+    ],
+    "Logistic Regression": [
+      0.6272,
+      0.6277,
+      0.634,
+      0.6245,
+      0.6294
+    ],
+    "Naive Bayes": [
+      0.5998,
+      0.5993,
+      0.6083,
+      0.6033,
+      0.6072
+    ],
+    "SVM (linear)": [
+      0.62,
+      0.6261,
+      0.6334,
+      0.6201,
+      0.6254
+    ],
+    "Neural Network (MLP)": [
+      0.6345,
+      0.6343,
+      0.6541,
+      0.6273,
+      0.6328
+    ],
+    "Random Forest": [
+      0.6379,
+      0.641,
+      0.6556,
+      0.6303,
+      0.6354
+    ],
+    "Gradient Boosting": [
+      0.6378,
+      0.6297,
+      0.6517,
+      0.6296,
+      0.6377
+    ],
+    "XGBoost": [
+      0.6384,
+      0.6391,
+      0.6512,
+      0.6323,
+      0.6399
+    ],
+    "LightGBM": [
+      0.6301,
+      0.6314,
+      0.6495,
+      0.6272,
+      0.6319
+    ],
+    "CatBoost": [
+      0.6417,
+      0.6407,
+      0.6565,
+      0.6376,
+      0.6412
+    ]
+  },
+  "results": {
+    "Baseline (majority)": {
+      "accuracy": 0.3286,
+      "balanced_accuracy": 0.25,
+      "precision_macro": 0.0822,
+      "recall_macro": 0.25,
+      "f1_macro": 0.1237,
+      "precision_weighted": 0.108,
+      "recall_weighted": 0.3286,
+      "f1_weighted": 0.1625,
+      "roc_auc_macro": 0.5,
+      "roc_auc_weighted": 0.5,
+      "mcc": 0.0,
+      "log_loss": 24.1996
+    },
+    "KNN": {
+      "accuracy": 0.3378,
+      "balanced_accuracy": 0.3703,
+      "precision_macro": 0.3366,
+      "recall_macro": 0.3703,
+      "f1_macro": 0.3308,
+      "precision_weighted": 0.3623,
+      "recall_weighted": 0.3378,
+      "f1_weighted": 0.336,
+      "roc_auc_macro": 0.6377,
+      "roc_auc_weighted": 0.6204,
+      "mcc": 0.1157,
+      "log_loss": 1.3063
+    },
+    "Decision Tree": {
+      "accuracy": 0.362,
+      "balanced_accuracy": 0.3952,
+      "precision_macro": 0.3583,
+      "recall_macro": 0.3952,
+      "f1_macro": 0.3605,
+      "precision_weighted": 0.3822,
+      "recall_weighted": 0.362,
+      "f1_weighted": 0.3638,
+      "roc_auc_macro": 0.6381,
+      "roc_auc_weighted": 0.618,
+      "mcc": 0.1432,
+      "log_loss": 1.2984
+    },
+    "Logistic Regression": {
+      "accuracy": 0.3666,
+      "balanced_accuracy": 0.3921,
+      "precision_macro": 0.3563,
+      "recall_macro": 0.3921,
+      "f1_macro": 0.3604,
+      "precision_weighted": 0.3796,
+      "recall_weighted": 0.3666,
+      "f1_weighted": 0.3664,
+      "roc_auc_macro": 0.6483,
+      "roc_auc_weighted": 0.6271,
+      "mcc": 0.1446,
+      "log_loss": 1.2962
+    },
+    "Naive Bayes": {
+      "accuracy": 0.2872,
+      "balanced_accuracy": 0.3751,
+      "precision_macro": 0.3679,
+      "recall_macro": 0.3751,
+      "f1_macro": 0.2824,
+      "precision_weighted": 0.4155,
+      "recall_weighted": 0.2872,
+      "f1_weighted": 0.293,
+      "roc_auc_macro": 0.6218,
+      "roc_auc_weighted": 0.5965,
+      "mcc": 0.1416,
+      "log_loss": 1.9342
+    },
+    "SVM (linear)": {
+      "accuracy": 0.3738,
+      "balanced_accuracy": 0.3927,
+      "precision_macro": 0.3648,
+      "recall_macro": 0.3927,
+      "f1_macro": 0.3708,
+      "precision_weighted": 0.3837,
+      "recall_weighted": 0.3738,
+      "f1_weighted": 0.3747,
+      "roc_auc_macro": 0.6437,
+      "roc_auc_weighted": 0.6225,
+      "mcc": 0.1467,
+      "log_loss": 1.2975
+    },
+    "Neural Network (MLP)": {
+      "accuracy": 0.3635,
+      "balanced_accuracy": 0.396,
+      "precision_macro": 0.3691,
+      "recall_macro": 0.396,
+      "f1_macro": 0.3568,
+      "precision_weighted": 0.3967,
+      "recall_weighted": 0.3635,
+      "f1_weighted": 0.361,
+      "roc_auc_macro": 0.6524,
+      "roc_auc_weighted": 0.6315,
+      "mcc": 0.1506,
+      "log_loss": 1.2896
+    },
+    "Random Forest": {
+      "accuracy": 0.3819,
+      "balanced_accuracy": 0.4084,
+      "precision_macro": 0.3748,
+      "recall_macro": 0.4084,
+      "f1_macro": 0.3767,
+      "precision_weighted": 0.3985,
+      "recall_weighted": 0.3819,
+      "f1_weighted": 0.3818,
+      "roc_auc_macro": 0.653,
+      "roc_auc_weighted": 0.6332,
+      "mcc": 0.1654,
+      "log_loss": 1.2667
+    },
+    "Gradient Boosting": {
+      "accuracy": 0.3946,
+      "balanced_accuracy": 0.4028,
+      "precision_macro": 0.3857,
+      "recall_macro": 0.4028,
+      "f1_macro": 0.3883,
+      "precision_weighted": 0.403,
+      "recall_weighted": 0.3946,
+      "f1_weighted": 0.3942,
+      "roc_auc_macro": 0.66,
+      "roc_auc_weighted": 0.6414,
+      "mcc": 0.169,
+      "log_loss": 1.2501
+    },
+    "XGBoost": {
+      "accuracy": 0.3846,
+      "balanced_accuracy": 0.3995,
+      "precision_macro": 0.382,
+      "recall_macro": 0.3995,
+      "f1_macro": 0.3797,
+      "precision_weighted": 0.3978,
+      "recall_weighted": 0.3846,
+      "f1_weighted": 0.3811,
+      "roc_auc_macro": 0.6562,
+      "roc_auc_weighted": 0.6358,
+      "mcc": 0.1596,
+      "log_loss": 1.2587
+    },
+    "LightGBM": {
+      "accuracy": 0.3854,
+      "balanced_accuracy": 0.3884,
+      "precision_macro": 0.3755,
+      "recall_macro": 0.3884,
+      "f1_macro": 0.3785,
+      "precision_weighted": 0.3913,
+      "recall_weighted": 0.3854,
+      "f1_weighted": 0.3857,
+      "roc_auc_macro": 0.6523,
+      "roc_auc_weighted": 0.633,
+      "mcc": 0.153,
+      "log_loss": 1.2512
+    },
+    "CatBoost": {
+      "accuracy": 0.3923,
+      "balanced_accuracy": 0.4041,
+      "precision_macro": 0.3855,
+      "recall_macro": 0.4041,
+      "f1_macro": 0.3828,
+      "precision_weighted": 0.4078,
+      "recall_weighted": 0.3923,
+      "f1_weighted": 0.3903,
+      "roc_auc_macro": 0.6605,
+      "roc_auc_weighted": 0.6419,
+      "mcc": 0.1717,
+      "log_loss": 1.2528
+    },
+    "Deep Neural Network": {
+      "accuracy": 0.3696,
+      "balanced_accuracy": 0.3973,
+      "precision_macro": 0.3603,
+      "recall_macro": 0.3973,
+      "f1_macro": 0.3628,
+      "precision_weighted": 0.3829,
+      "recall_weighted": 0.3696,
+      "f1_weighted": 0.3674,
+      "roc_auc_macro": 0.6434,
+      "roc_auc_weighted": 0.6211,
+      "mcc": 0.1494,
+      "log_loss": 1.2819
+    }
+  },
+  "cv": {
+    "KNN": {
+      "cv_roc_auc": 0.6175,
+      "best_params": "{'n_neighbors': 151, 'weights': 'uniform'}"
+    },
+    "Decision Tree": {
+      "cv_roc_auc": 0.6255,
+      "best_params": "{'max_depth': 12, 'min_samples_leaf': 100}"
+    },
+    "Logistic Regression": {
+      "cv_roc_auc": 0.6286,
+      "best_params": "{'C': 0.01}"
+    },
+    "Naive Bayes": {
+      "cv_roc_auc": 0.6036,
+      "best_params": "{'var_smoothing': 0.1}"
+    },
+    "SVM (linear)": {
+      "cv_roc_auc": 0.625,
+      "best_params": "{'C': 0.01}"
+    },
+    "Neural Network (MLP)": {
+      "cv_roc_auc": 0.6366,
+      "best_params": "{'alpha': 0.1, 'hidden_layer_sizes': (64,)}"
+    },
+    "Random Forest": {
+      "cv_roc_auc": 0.64,
+      "best_params": "{'max_depth': 20, 'min_samples_leaf': 10}"
+    },
+    "Gradient Boosting": {
+      "cv_roc_auc": 0.6373,
+      "best_params": "{'learning_rate': 0.03, 'max_iter': 200, 'max_leaf_nodes': 15}"
+    },
+    "XGBoost": {
+      "cv_roc_auc": 0.6402,
+      "best_params": "{'max_depth': 3}"
+    },
+    "LightGBM": {
+      "cv_roc_auc": 0.634,
+      "best_params": "{'num_leaves': 15}"
+    },
+    "CatBoost": {
+      "cv_roc_auc": 0.6435,
+      "best_params": "{'depth': 6}"
+    },
+    "Deep Neural Network": {
+      "cv_roc_auc": NaN,
+      "best_params": "{'layers': '128-64-32', 'dropout': 0.3, 'epochs': 17}"
+    }
+  },
+  "per_class_auc": {
+    "KNN": {
+      "Allrounder": 0.5716,
+      "Batsman": 0.5939,
+      "Bowler": 0.6529,
+      "Wicketkeeper": 0.7324
+    },
+    "Decision Tree": {
+      "Allrounder": 0.5733,
+      "Batsman": 0.5801,
+      "Bowler": 0.652,
+      "Wicketkeeper": 0.7472
+    },
+    "Logistic Regression": {
+      "Allrounder": 0.5981,
+      "Batsman": 0.5857,
+      "Bowler": 0.6489,
+      "Wicketkeeper": 0.7605
+    },
+    "Naive Bayes": {
+      "Allrounder": 0.5851,
+      "Batsman": 0.5201,
+      "Bowler": 0.6265,
+      "Wicketkeeper": 0.7553
+    },
+    "SVM (linear)": {
+      "Allrounder": 0.5979,
+      "Batsman": 0.5724,
+      "Bowler": 0.6483,
+      "Wicketkeeper": 0.7561
+    },
+    "Neural Network (MLP)": {
+      "Allrounder": 0.5894,
+      "Batsman": 0.6033,
+      "Bowler": 0.6539,
+      "Wicketkeeper": 0.7629
+    },
+    "Random Forest": {
+      "Allrounder": 0.5823,
+      "Batsman": 0.6086,
+      "Bowler": 0.6616,
+      "Wicketkeeper": 0.7595
+    },
+    "Gradient Boosting": {
+      "Allrounder": 0.5961,
+      "Batsman": 0.6177,
+      "Bowler": 0.6664,
+      "Wicketkeeper": 0.7598
+    },
+    "XGBoost": {
+      "Allrounder": 0.5976,
+      "Batsman": 0.604,
+      "Bowler": 0.6588,
+      "Wicketkeeper": 0.7641
+    },
+    "LightGBM": {
+      "Allrounder": 0.5937,
+      "Batsman": 0.6015,
+      "Bowler": 0.6586,
+      "Wicketkeeper": 0.7553
+    },
+    "CatBoost": {
+      "Allrounder": 0.5979,
+      "Batsman": 0.62,
+      "Bowler": 0.6643,
+      "Wicketkeeper": 0.7596
+    },
+    "Deep Neural Network": {
+      "Allrounder": 0.5736,
+      "Batsman": 0.5913,
+      "Bowler": 0.6469,
+      "Wicketkeeper": 0.7617
+    }
+  },
+  "kmeans": {
+    "best_k": 3,
+    "ari_k4": 0.0017
+  },
+  "importance": {
+    "bowlingstyle": 0.0842,
+    "battingstyle": 0.023,
+    "bowl_missing": 0.0144,
+    "updated_year": 0.0106,
+    "bat_missing": 0.0096,
+    "bowl_arm_left": 0.0091,
+    "continent_name": 0.008,
+    "country_name": 0.0071,
+    "dob_placeholder": 0.0064,
+    "age": 0.0063,
+    "has_photo": 0.0051,
+    "bowl_pace": 0.0016,
+    "national_team": 0.0011,
+    "bat_bowl_same_side": 0.0007,
+    "female": 0.0007,
+    "left_hand_bat": 0.0005,
+    "country_size": 0.0001,
+    "bowl_spin": 0.0,
+    "bowl_wrist_spin": -0.0002,
+    "country_in_teams": -0.0003
+  }
+}

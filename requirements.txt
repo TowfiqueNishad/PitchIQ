@@ -1,0 +1,7 @@
+pandas>=2.2
+numpy>=1.26
+scikit-learn==1.10.0
+imbalanced-learn==0.14.2
+catboost==1.2.10
+joblib
+pyreadr  # only for ml/build_extra_players.py
