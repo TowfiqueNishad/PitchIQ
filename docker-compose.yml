@@ -7,14 +7,16 @@ services:
     ports:
       - "8000:8000"
     environment:
-      - DATABASE_URL=${DATABASE_URL:-sqlite:///./backend/pitchiq.db}
+      - DATABASE_URL=${DATABASE_URL:-sqlite:////app/db/pitchiq.db}
       - CORS_ORIGINS=${CORS_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
       - PITCHIQ_API_KEY=${PITCHIQ_API_KEY:-}
       - LLM_PROVIDER=${LLM_PROVIDER:-gemini}
       - LLM_API_KEY=${LLM_API_KEY:-}
       - LLM_MODEL=${LLM_MODEL:-}
     volumes:
-      - pitchiq_db:/app/backend
+      # Data-only folder. Mounting over /app/backend would hide rebuilt code behind
+      # the copy saved in the volume on first run.
+      - pitchiq_db:/app/db
     restart: unless-stopped
 
   frontend:

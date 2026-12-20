@@ -45,6 +45,9 @@ class MLService:
                     logger.info("Fitting NearestNeighbors & KMeans index on %d players...", len(df))
                     self._pipeline.fit_similarity_index(df, n_clusters=3)
 
+    def is_known_country(self, country_name: str) -> bool:
+        return country_name in self._country_to_continent
+
     def infer_continent(self, country_name: str, provided: Optional[str] = None) -> str:
         if provided and provided.strip():
             return provided.strip()

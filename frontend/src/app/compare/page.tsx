@@ -103,14 +103,17 @@ function CompareContent() {
     setSelectedIds((prev) => prev.filter((x) => x !== id));
   };
 
+  // Radar values are keyed by player id (names can repeat); prefix keeps keys non-numeric.
+  const seriesKey = (id: number) => `p${id}`;
   const chartData =
     result?.radar_data.map((pt) => ({
       metric: pt.metric,
-      ...pt.values,
+      ...Object.fromEntries(Object.entries(pt.values).map(([id, v]) => [seriesKey(Number(id)), v])),
     })) || [];
 
   const leftP = result?.players[0];
   const rightP = result?.players[1];
+  const thirdP = result?.players[2];
 
   return (
     <div className="space-y-6">
@@ -163,7 +166,7 @@ function CompareContent() {
                 />
               </div>
               {hits.length > 0 && (
-                <div className="absolute z-20 left-0 right-0 mt-1 rounded-xl bg-void/95 border border-electriccyan/50 shadow-xl overflow-hidden">
+                <div className="absolute z-30 left-0 right-0 mt-1 rounded-xl bg-void border border-electriccyan/50 shadow-2xl overflow-hidden">
                   {hits.map((p) => (
                     <button
                       key={p.id}
@@ -241,13 +244,36 @@ function CompareContent() {
               </div>
               <PlayerAvatar name={rightP.fullname} imagePath={rightP.image_path} hasPhoto={rightP.has_photo} size="lg" />
             </motion.div>
+
+            {/* Third challenger (3-way face-off) */}
+            {thirdP && (
+              <motion.div
+                key={`third-${thirdP.id}`}
+                initial={reducedMotion ? undefined : { y: 40, opacity: 0 }}
+                animate={{ y: 0, opacity: 1 }}
+                transition={{ type: "spring", stiffness: 200, damping: 20, delay: 0.15 }}
+                className="md:col-span-11 md:w-1/2 md:mx-auto flex items-center gap-4 rounded-2xl bg-cricketred/10 border border-cricketred/40 p-4"
+              >
+                <PlayerAvatar name={thirdP.fullname} imagePath={thirdP.image_path} hasPhoto={thirdP.has_photo} size="lg" />
+                <div className="min-w-0">
+                  <Link href={`/players/${thirdP.id}`} className="font-display font-bold text-lg text-cricketred hover:underline truncate block">
+                    {thirdP.fullname}
+                  </Link>
+                  <div className="text-xs text-slate-300">{thirdP.country_name} • {thirdP.battingstyle || "N/A"}</div>
+                  <div className="mt-1.5"><RoleBadge role={thirdP.position} /></div>
+                </div>
+              </motion.div>
+            )}
           </div>
 
           {/* Bar-by-Bar Stat Battle with Glowing Row Winners */}
+          {thirdP ? (
+            <ThreeWayBattle result={result} reducedMotion={reducedMotion} />
+          ) : (
           <div className="relative z-10 mt-6 space-y-3">
             {result.radar_data.map((row) => {
-              const v1 = row.values[leftP.fullname] ?? 0;
-              const v2 = row.values[rightP.fullname] ?? 0;
+              const v1 = row.values[String(leftP.id)] ?? 0;
+              const v2 = row.values[String(rightP.id)] ?? 0;
               const leftWins = v1 > v2;
               const rightWins = v2 > v1;
               return (
@@ -283,6 +309,7 @@ function CompareContent() {
               );
             })}
           </div>
+          )}
         </div>
       )}
 
@@ -299,7 +326,7 @@ function CompareContent() {
                   <Radar
                     key={p.id}
                     name={p.fullname}
-                    dataKey={p.fullname}
+                    dataKey={seriesKey(p.id)}
                     stroke={SERIES_COLORS[idx]}
                     fill={SERIES_COLORS[idx]}
                     fillOpacity={0.22}
@@ -313,6 +340,51 @@ function CompareContent() {
           </div>
         </HudPanel>
       )}
+    </div>
+  );
+}
+
+const BATTLE_COLORS = [
+  { text: "text-neongreen", bar: "bg-neongreen", glow: "shadow-neon-green" },
+  { text: "text-electriccyan", bar: "bg-electriccyan", glow: "shadow-neon-cyan" },
+  { text: "text-cricketred", bar: "bg-cricketred", glow: "shadow-neon-red" },
+];
+
+/** Stat battle for 3 players: one bar per player per metric, the row winner glows. */
+function ThreeWayBattle({ result, reducedMotion }: { result: CompareResponse; reducedMotion: boolean }) {
+  return (
+    <div className="relative z-10 mt-6 space-y-4">
+      {result.radar_data.map((row) => {
+        const vals = result.players.map((p) => row.values[String(p.id)] ?? 0);
+        const best = Math.max(...vals);
+        const winners = vals.filter((v) => v === best).length;
+        return (
+          <div key={row.metric} className="space-y-1">
+            <div className="text-center uppercase tracking-widest text-slate-300 text-[11px] font-hud">{row.metric}</div>
+            {result.players.map((p, idx) => {
+              const v = vals[idx];
+              const wins = v === best && winners === 1;
+              const c = BATTLE_COLORS[idx];
+              return (
+                <div key={p.id} className="grid grid-cols-[minmax(0,8rem)_1fr_3.5rem] items-center gap-2 text-xs font-hud">
+                  <span className={`truncate ${c.text}`}>{p.fullname}</span>
+                  <div className="h-2.5 rounded-full bg-white/10 overflow-hidden">
+                    <motion.div
+                      initial={reducedMotion ? false : { width: 0 }}
+                      animate={{ width: `${Math.min(100, v)}%` }}
+                      transition={{ duration: 0.6 }}
+                      className={`h-full rounded-full ${wins ? `${c.bar} ${c.glow}` : `${c.bar} opacity-45`}`}
+                    />
+                  </div>
+                  <span className={`font-bold flex items-center justify-end gap-1 ${wins ? c.text : "text-slate-400"}`}>
+                    {wins && <Trophy className={`h-3 w-3 ${c.text}`} />} {v}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        );
+      })}
     </div>
   );
 }

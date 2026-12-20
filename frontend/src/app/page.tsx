@@ -23,6 +23,7 @@ import { useI18n } from "@/lib/i18n";
 import { StadiumIntro } from "@/components/hero/StadiumIntro";
 import { ScrollPitchStory } from "@/components/hero/ScrollPitchStory";
 import { SpinRandomPlayer } from "@/components/SpinRandomPlayer";
+import { LazyOnVisible } from "@/components/LazyOnVisible";
 import { MagneticButton } from "@/components/ui/MagneticButton";
 import { NeonCard } from "@/components/ui/NeonCard";
 import { ScoreNumber } from "@/components/ui/ScoreNumber";
@@ -148,8 +149,10 @@ export default function HomePage() {
 
       {/* Floodlit Neon Hero + Interactive 3D Cricket Ball */}
       <motion.section
-        initial={{ opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
+        // Slide only, no fade: the hero text is the Largest Contentful Paint, and
+        // starting it at opacity 0 delayed LCP to ~5.5 s on mobile.
+        initial={{ y: 12 }}
+        animate={{ y: 0 }}
         transition={{ duration: 0.45 }}
         className="relative overflow-hidden rounded-3xl hud-surface hud-scanlines hud-brackets bg-void/90 text-floodlight border-neongreen/35 p-6 sm:p-10 shadow-2xl"
       >
@@ -304,7 +307,9 @@ export default function HomePage() {
       </section>
 
       {/* 3D Global Cricket Map */}
-      <GlobalCricketGlobe />
+      <LazyOnVisible>
+        <GlobalCricketGlobe />
+      </LazyOnVisible>
     </div>
   );
 }

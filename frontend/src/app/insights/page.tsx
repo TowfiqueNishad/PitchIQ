@@ -154,7 +154,7 @@ export default function InsightsPage() {
               <BarChart data={data.bowling_styles} layout="vertical" margin={{ left: 30 }}>
                 <CartesianGrid strokeDasharray="3 3" opacity={0.12} />
                 <XAxis type="number" tick={{ fontSize: 11 }} />
-                <YAxis type="category" dataKey="style" width={145} tick={{ fontSize: 10 }} />
+                <YAxis type="category" dataKey="bowling_style" width={145} tick={{ fontSize: 10 }} />
                 <Tooltip />
                 <Bar dataKey="count" fill="#C8102E" radius={[0, 6, 6, 0]} />
               </BarChart>

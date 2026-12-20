@@ -7,6 +7,9 @@ backend/*.db
 backend/.env
 .env
 
+# Keep .env.example tracked (it has no secrets)
+!.env.example
+
 # Node / Next.js
 frontend/node_modules/
 frontend/.next/
@@ -18,3 +21,4 @@ frontend/.env*.local
 .DS_Store
 Thumbs.db
 .vscode/
+frontend/tsconfig.tsbuildinfo

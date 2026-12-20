@@ -146,7 +146,10 @@ export function EffectsProvider({ children }: { children: React.ReactNode }) {
     const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || window.innerWidth < 768;
     const cores = navigator.hardwareConcurrency || 4;
     const mem = (navigator as unknown as { deviceMemory?: number }).deviceMemory || 8;
-    setIsLowEnd(isMobile || cores <= 4 || mem <= 4);
+    // Only genuinely weak hardware counts as low-end: most laptops have 4 cores,
+    // and Chrome caps deviceMemory at 8, so "<= 4" switched off the 3D scene on
+    // ordinary machines. Phones still get the lightweight fallbacks.
+    setIsLowEnd(isMobile || cores <= 2 || mem <= 2);
 
     const onChange = (e: MediaQueryListEvent) => {
       if (localStorage.getItem("pitchiq-reduce-effects") === null) {

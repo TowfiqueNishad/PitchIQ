@@ -28,8 +28,10 @@ export function SpinRandomPlayer({ onSpinStateChange }: { onSpinStateChange?: (s
     playSfx("clunk");
 
     try {
-      const randomPage = Math.floor(Math.random() * 750) + 1;
-      const res = await api.getPlayers({ page: randomPage, page_size: 24 });
+      // Ask for the real page count first so every player can come up.
+      const first = await api.getPlayers({ page: 1, page_size: 24 });
+      const randomPage = Math.floor(Math.random() * first.total_pages) + 1;
+      const res = randomPage === 1 ? first : await api.getPlayers({ page: randomPage, page_size: 24 });
       const pick = res.items[Math.floor(Math.random() * res.items.length)];
       await new Promise((r) => setTimeout(r, 650));
       if (pick) {

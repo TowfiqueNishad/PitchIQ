@@ -126,6 +126,7 @@ function ExplorerContent() {
             <Search className="h-4 w-4 text-neongreen shrink-0" />
             <input
               type="text"
+              aria-label="Search players"
               value={q}
               onChange={(e) => {
                 setQ(e.target.value);
@@ -173,6 +174,7 @@ function ExplorerContent() {
 
         <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 items-center">
           <select
+            aria-label="Filter by batting style"
             value={battingstyle}
             onChange={(e) => {
               setBattingstyle(e.target.value);
@@ -189,6 +191,7 @@ function ExplorerContent() {
           </select>
 
           <select
+            aria-label="Filter by bowling style"
             value={bowlingstyle}
             onChange={(e) => {
               setBowlingstyle(e.target.value);
@@ -207,6 +210,7 @@ function ExplorerContent() {
           </select>
 
           <select
+            aria-label="Filter by data source"
             value={source}
             onChange={(e) => {
               setSource(e.target.value);
@@ -220,6 +224,7 @@ function ExplorerContent() {
           </select>
 
           <select
+            aria-label="Sort players"
             value={`${sortBy}:${sortOrder}`}
             onChange={(e) => {
               const [sb, so] = e.target.value.split(":");
