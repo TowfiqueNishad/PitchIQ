@@ -14,7 +14,7 @@ services:
       - key: PYTHON_VERSION
         value: "3.13.2"
       - key: ALLOWED_ORIGINS
-        value: "http://localhost:3000"
+        value: "https://pitchiq-lemon.vercel.app,http://localhost:3000"
       - key: LLM_PROVIDER
         value: "gemini"
       - key: GEMINI_API_KEY
