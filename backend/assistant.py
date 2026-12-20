@@ -15,8 +15,10 @@ player profile attributes (batting style, bowling style, age, gender, country, r
 """
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
+import re
 from typing import Any, Dict, List, Tuple
 
 import httpx
@@ -238,6 +240,144 @@ def _execute_tool(
         return {"error": str(exc)}, f"Error: {exc}"
 
 
+def _format_grounded_reply(
+    user_message: str,
+    last_tool_name: str,
+    last_result: Dict[str, Any],
+) -> str:
+    """Build a concise, factual Markdown reply directly from grounded tool output."""
+    if last_tool_name == "search_players":
+        players = last_result.get("players") or []
+        total = last_result.get("total_matches", len(players))
+        if not players:
+            return (
+                f"I searched the PitchIQ database for your query (\"{user_message}\") "
+                "and found **0 matching players**. Try broadening the country, role, or bowling style."
+            )
+        lines = [
+            f"Here are **{len(players)} matching players** (out of **{total:,}** total matches in PitchIQ's profile database):\n"
+        ]
+        for p in players:
+            age_str = f"Age {round(p['age'])}" if p.get("age") else "Age N/A"
+            bat = p.get("battingstyle") or "bat N/A"
+            bowl = p.get("bowlingstyle") or "no bowling style"
+            conf = f"{round((p.get('confidence') or 0) * 100)}%"
+            lines.append(
+                f"- **{p['fullname']}** (ID `{p['id']}`, {p.get('country') or 'Unknown'}) — "
+                f"Role: **{p['role']}** | ML Predicted: {p.get('predicted_role')} ({conf}) | "
+                f"{age_str} | {bat} | {bowl}"
+            )
+        lines.append(
+            "\n*Note: PitchIQ contains profile attributes only (no match stats such as runs or wickets).*"
+        )
+        return "\n".join(lines)
+
+    if last_tool_name == "predict_role":
+        role = last_result.get("predicted_role", "Unknown")
+        conf = round((last_result.get("confidence") or 0) * 100, 1)
+        probs = last_result.get("probabilities") or {}
+        prob_str = ", ".join(f"{k}: {round(v * 100, 1)}%" for k, v in probs.items())
+        pros = last_result.get("similar_pros") or []
+        lines = [
+            f"### CatBoost Role Prediction: **{role}** ({conf}% confidence)\n",
+            f"- **Class probabilities:** {prob_str}",
+        ]
+        if pros:
+            lines.append("- **Closest pro profiles:** " + ", ".join(f"**{p['fullname']}** ({p['country']})" for p in pros))
+        lines.append(
+            "\n*Model honesty: ~39.2% 4-role test accuracy (vs 32.9% baseline), 0.6605 macro ROC AUC, profile attributes only.*"
+        )
+        return "\n".join(lines)
+
+    return "I fetched the latest PitchIQ data for your query. See the cited player cards below for full details."
+
+
+def _local_grounded_fallback(
+    db: Session,
+    user_message: str,
+    traces: List[AssistantToolTrace],
+    cited_map: Dict[int, PlayerSummary],
+) -> str:
+    """Fallback when the upstream LLM provider hits a rate limit (429) or transient error:
+    parses the user's intent and executes our exact PitchIQ tools so the user still gets
+    real, grounded players and numbers."""
+    text = user_message.lower()
+
+    # Detect country
+    known_countries = [
+        "Bangladesh", "India", "Pakistan", "Australia", "England", "New Zealand",
+        "South Africa", "Sri Lanka", "West Indies", "Afghanistan", "Zimbabwe",
+        "Nepal", "Scotland", "Netherlands", "Ireland Republic", "USA", "Canada",
+        "United Arab Emirates", "Oman", "Namibia", "Germany", "Italy", "Spain",
+    ]
+    country = next((c for c in known_countries if c.lower() in text), None)
+
+    # Detect role
+    role = None
+    if "wicketkeeper" in text or "keeper" in text or "wk" in text.split():
+        role = "Wicketkeeper"
+    elif "allrounder" in text or "all-rounder" in text:
+        role = "Allrounder"
+    elif "batsman" in text or "batter" in text:
+        role = "Batsman"
+    elif "bowler" in text or "spinner" in text or "pacer" in text:
+        role = "Bowler"
+
+    # Detect batting & bowling style
+    battingstyle = "left-hand-bat" if ("left-hand bat" in text or "left hand bat" in text or "left-handed" in text) else (
+        "right-hand-bat" if ("right-hand bat" in text or "right hand bat" in text) else None
+    )
+    bowlingstyle = None
+    if "left-arm" in text and ("spin" in text or "orthodox" in text):
+        bowlingstyle = "left-arm spinner"
+    elif "chinaman" in text:
+        bowlingstyle = "left-arm-chinaman"
+    elif "legbreak" in text or "leg-spin" in text or "leg spin" in text:
+        bowlingstyle = "legbreak"
+    elif "offbreak" in text or "off-spin" in text or "off spin" in text:
+        bowlingstyle = "offbreak"
+    elif "left-arm" in text and ("fast" in text or "pace" in text or "pacer" in text):
+        bowlingstyle = "left-arm-fast"
+    elif "fast" in text or "pace" in text or "pacer" in text:
+        bowlingstyle = "pace"
+    elif "spin" in text:
+        bowlingstyle = "spin"
+
+    # Detect age
+    age_match = re.search(r"\b(\d{2})\s*(?:-?\s*year|yo|yrs)\b", text)
+    under_match = re.search(r"under\s+(?:age\s+)?(\d{2})\b", text)
+
+    if "predict" in text:
+        fargs: Dict[str, Any] = {
+            "country_name": country or "Bangladesh",
+            "battingstyle": battingstyle or "right-hand-bat",
+            "bowlingstyle": bowlingstyle,
+            "age": int(age_match.group(1)) if age_match else 23,
+            "gender": "f" if ("female" in text or "women" in text) else "m",
+        }
+        result, summary = _execute_tool(db, "predict_role", fargs, cited_map)
+        traces.append(AssistantToolTrace(tool="predict_role", arguments=fargs, summary=summary))
+        return _format_grounded_reply(user_message, "predict_role", result)
+
+    search_args: Dict[str, Any] = {
+        "country": country,
+        "role": role if not bowlingstyle else None,
+        "battingstyle": battingstyle,
+        "bowlingstyle": bowlingstyle,
+        "age_max": int(under_match.group(1)) if under_match else None,
+        "limit": 5,
+    }
+    search_args = {k: v for k, v in search_args.items() if v is not None}
+    if not search_args or list(search_args.keys()) == ["limit"]:
+        # Fall back to keyword search using the longest non-stopword token
+        words = [w for w in re.findall(r"[a-zA-Z]{3,}", user_message) if w.lower() not in {"who", "what", "find", "show", "the", "from", "for", "with", "could", "replace", "injured", "player", "players", "cricket"}]
+        if words:
+            search_args["q"] = words[0]
+    result, summary = _execute_tool(db, "search_players", search_args, cited_map)
+    traces.append(AssistantToolTrace(tool="search_players", arguments=search_args, summary=summary))
+    return _format_grounded_reply(user_message, "search_players", result)
+
+
 async def _chat_gemini(
     db: Session,
     req: AssistantChatRequest,
@@ -261,27 +401,49 @@ async def _chat_gemini(
     contents.append({"role": "user", "parts": [{"text": req.message}]})
 
     tools_payload = [{"functionDeclarations": TOOL_SPECS}]
+    last_tool_name = ""
+    last_tool_result: Dict[str, Any] = {}
 
-    async with httpx.AsyncClient(timeout=30.0) as client:
+    async with httpx.AsyncClient(timeout=25.0) as client:
         active_model = candidate_models[0]
+
+        def _strip_thought_sigs(msgs: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+            cleaned = []
+            for msg in msgs:
+                new_parts = []
+                for p in msg.get("parts", []):
+                    if isinstance(p, dict):
+                        new_parts.append({k: v for k, v in p.items() if k != "thoughtSignature"})
+                    else:
+                        new_parts.append(p)
+                cleaned.append({**msg, "parts": new_parts})
+            return cleaned
 
         async def _post_gemini(payload: Dict[str, Any]) -> Dict[str, Any]:
             nonlocal active_model
             last_exc: Exception | None = None
             models_to_try = [active_model] + [m for m in candidate_models if m != active_model]
-            for m in models_to_try:
+            for idx, m in enumerate(models_to_try):
                 url = f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent"
                 gen_cfg: Dict[str, Any] = {"maxOutputTokens": 1024, "temperature": 0.4}
                 if "2.5" in m or "latest" in m:
                     gen_cfg["thinkingConfig"] = {"thinkingBudget": 0}
-                body = {**payload, "generationConfig": gen_cfg}
+                req_contents = payload["contents"] if m == active_model else _strip_thought_sigs(payload["contents"])
+                body = {**payload, "contents": req_contents, "generationConfig": gen_cfg}
                 try:
                     resp = await client.post(url, headers=headers, json=body)
                     if resp.status_code == 400 and "thinkingConfig" in gen_cfg:
-                        # Retry once without thinkingConfig for models that don't support it
-                        body = {**payload, "generationConfig": {"maxOutputTokens": 1024, "temperature": 0.4}}
+                        body = {
+                            **payload,
+                            "contents": req_contents,
+                            "generationConfig": {"maxOutputTokens": 1024, "temperature": 0.4},
+                        }
                         resp = await client.post(url, headers=headers, json=body)
-                    if resp.status_code in (404, 429, 503) and m != models_to_try[-1]:
+                    if resp.status_code == 429:
+                        logger.warning("Gemini model %s hit 429 rate limit, retrying after 1.5s", m)
+                        await asyncio.sleep(1.5)
+                        resp = await client.post(url, headers=headers, json=body)
+                    if resp.status_code in (400, 404, 429, 503) and idx < len(models_to_try) - 1:
                         logger.warning("Gemini model %s returned %s, trying fallback", m, resp.status_code)
                         continue
                     resp.raise_for_status()
@@ -289,41 +451,51 @@ async def _chat_gemini(
                     return resp.json()
                 except Exception as exc:
                     last_exc = exc
-                    if m != models_to_try[-1]:
+                    if idx < len(models_to_try) - 1:
                         logger.warning("Gemini model %s failed (%s), trying fallback", m, type(exc).__name__)
                         continue
             assert last_exc is not None
             raise last_exc
 
-        for _ in range(4):
-            data = await _post_gemini(
-                {
-                    "systemInstruction": {"parts": [{"text": SYSTEM_PROMPT}]},
-                    "contents": contents,
-                    "tools": tools_payload,
-                }
-            )
-            candidate = data.get("candidates", [{}])[0]
-            content = candidate.get("content", {})
-            parts = content.get("parts", [])
-            contents.append({"role": "model", "parts": parts})
-
-            fn_calls = [p["functionCall"] for p in parts if "functionCall" in p]
-            if not fn_calls:
-                text_parts = [p.get("text", "") for p in parts if "text" in p]
-                return "\n".join(text_parts).strip() or "I couldn't generate a response."
-
-            fn_responses = []
-            for call in fn_calls:
-                fname = call["name"]
-                fargs = call.get("args", {})
-                result, summary = _execute_tool(db, fname, fargs, cited_map)
-                traces.append(AssistantToolTrace(tool=fname, arguments=fargs, summary=summary))
-                fn_responses.append(
-                    {"functionResponse": {"name": fname, "response": {"result": result}}}
+        try:
+            for _ in range(4):
+                data = await _post_gemini(
+                    {
+                        "systemInstruction": {"parts": [{"text": SYSTEM_PROMPT}]},
+                        "contents": contents,
+                        "tools": tools_payload,
+                    }
                 )
-            contents.append({"role": "user", "parts": fn_responses})
+                candidate = data.get("candidates", [{}])[0]
+                content = candidate.get("content", {})
+                parts = content.get("parts", [])
+                contents.append({"role": "model", "parts": parts})
 
+                fn_calls = [p["functionCall"] for p in parts if "functionCall" in p]
+                if not fn_calls:
+                    text_parts = [p.get("text", "") for p in parts if "text" in p]
+                    return "\n".join(text_parts).strip() or "I couldn't generate a response."
+
+                fn_responses = []
+                for call in fn_calls:
+                    fname = call["name"]
+                    fargs = call.get("args", {})
+                    result, summary = _execute_tool(db, fname, fargs, cited_map)
+                    last_tool_name = fname
+                    last_tool_result = result
+                    traces.append(AssistantToolTrace(tool=fname, arguments=fargs, summary=summary))
+                    fn_responses.append(
+                        {"functionResponse": {"name": fname, "response": {"result": result}}}
+                    )
+                contents.append({"role": "user", "parts": fn_responses})
+        except Exception as exc:
+            logger.warning("Gemini request failed (%s); falling back to grounded PitchIQ tools.", type(exc).__name__)
+            if last_tool_name:
+                return _format_grounded_reply(req.message, last_tool_name, last_tool_result)
+            return _local_grounded_fallback(db, req.message, traces, cited_map)
+
+    if last_tool_name:
+        return _format_grounded_reply(req.message, last_tool_name, last_tool_result)
     return "Reached maximum tool iterations. Please refine your cricket analytics question."
 
 
