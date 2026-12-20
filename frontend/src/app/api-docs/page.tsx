@@ -112,7 +112,11 @@ export default function ApiDocsPage() {
             {copied ? "Copied" : "Copy cURL"}
           </button>
         </div>
-        <pre className="rounded-xl bg-pitch-950 text-emerald-200 p-4 text-xs overflow-x-auto font-mono leading-relaxed">
+        <pre
+          tabIndex={0}
+          aria-label="Example cURL request"
+          className="rounded-xl bg-pitch-950 text-emerald-200 p-4 text-xs overflow-x-auto font-mono leading-relaxed"
+        >
           {curlExample}
         </pre>
       </div>
