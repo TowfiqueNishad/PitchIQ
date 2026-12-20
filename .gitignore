@@ -16,6 +16,9 @@ frontend/.next/
 frontend/out/
 frontend/.env.local
 frontend/.env*.local
+frontend/test-results/
+frontend/playwright-report/
+frontend/lighthouse-*.json
 
 # OS / Editors
 .DS_Store

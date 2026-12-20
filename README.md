@@ -106,14 +106,14 @@ docker compose up --build
 
 ## Production Deployment
 
-### Backend on Render or Railway
-1. Connect your GitHub repository and select `backend/Dockerfile` as the Dockerfile (with build context set to repository root `.`).
-2. Set environment variables:
-   - `DATABASE_URL`: PostgreSQL connection string (or leave default SQLite for demo).
-   - `CORS_ORIGINS`: Your live Vercel URL (e.g. `https://pitchiq.vercel.app`).
-   - `LLM_PROVIDER` & `LLM_API_KEY` (optional, for Cricket Assistant).
+### Backend on Render (Free Tier via `render.yaml`)
+1. Go to [Render Dashboard](https://dashboard.render.com) → **New +** → **Blueprint** and connect your GitHub repository (`TowfiqueNishad/PitchIQ`).
+2. Render automatically reads [render.yaml](render.yaml), installs dependencies, seeds the SQLite database on build (`python -m backend.seed --force`), and starts `uvicorn backend.main:app --host 0.0.0.0 --port $PORT --proxy-headers`.
+3. Set environment variables in Render:
+   - `ALLOWED_ORIGINS`: Your live Vercel URL (e.g. `https://pitchiq.vercel.app`).
+   - `GEMINI_API_KEY` or `ANTHROPIC_API_KEY` (optional, backend-only — enables the Cricket Assistant).
    - `PITCHIQ_API_KEY` (optional, if you want key-protected endpoints).
-3. Health check path: `/api/v1/health`.
+4. Verify `https://<your-render-service>.onrender.com/health` and `/docs`.
 
 ### Frontend on Vercel
 1. Import the GitHub repository in Vercel and set **Root Directory** to `frontend`.

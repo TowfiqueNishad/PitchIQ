@@ -414,6 +414,18 @@ async def assistant_chat(request: Request, body: AssistantChatRequest, db: Sessi
 app.include_router(router)
 
 
+@app.get("/health", response_model=HealthResponse, tags=["System"])
+def root_health(db: Session = Depends(get_db)):
+    return HealthResponse(
+        status="ok",
+        version=settings.app_version,
+        players_count=db.query(func.count(Player.id)).scalar() or 0,
+        teams_count=db.query(func.count(Team.id)).scalar() or 0,
+        model_loaded=ml_service.is_loaded,
+        assistant_enabled=settings.assistant_enabled,
+    )
+
+
 @app.get("/", tags=["System"])
 def root():
     return {

@@ -70,7 +70,7 @@ export default function InsightsPage() {
         </div>
         <div className="stadium-card p-4">
           <div className="text-xs uppercase text-[var(--text-secondary)]">Macro ROC AUC</div>
-          <div className="text-2xl font-black scoreboard-num text-emerald-500 mt-1">
+          <div className="text-2xl font-black scoreboard-num text-emerald-700 dark:text-emerald-400 mt-1">
             {data.summary.test_roc_auc_macro.toFixed(4)}
           </div>
           <div className="text-xs text-[var(--text-secondary)]">0.698 on unseen Cricinfo</div>

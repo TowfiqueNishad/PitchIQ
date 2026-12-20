@@ -235,7 +235,7 @@ async def _chat_gemini(
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
     # Send the key as a header, never in the URL: httpx error messages include the
     # full URL, so a ?key= query parameter would leak the key into logs/responses.
-    headers = {"x-goog-api-key": settings.llm_api_key}
+    headers = {"x-goog-api-key": settings.effective_llm_api_key}
 
     contents: List[Dict[str, Any]] = []
     for m in req.history[-8:]:
@@ -287,7 +287,7 @@ async def _chat_anthropic(
     model = settings.llm_model or "claude-opus-5-5"
     url = "https://api.anthropic.com/v1/messages"
     headers = {
-        "x-api-key": settings.llm_api_key,
+        "x-api-key": settings.effective_llm_api_key,
         "anthropic-version": "2023-06-01",
         "content-type": "application/json",
     }
@@ -352,7 +352,7 @@ async def _chat_openai(
     model = settings.llm_model or "gpt-4o-mini"
     url = "https://api.openai.com/v1/chat/completions"
     headers = {
-        "Authorization": f"Bearer {settings.llm_api_key}",
+        "Authorization": f"Bearer {settings.effective_llm_api_key}",
         "Content-Type": "application/json",
     }
     tools = [
@@ -397,7 +397,7 @@ async def run_assistant_chat(db: Session, req: AssistantChatRequest) -> Assistan
     traces: List[AssistantToolTrace] = []
     cited_map: Dict[int, PlayerSummary] = {}
 
-    provider = settings.llm_provider.strip().lower()
+    provider = settings.effective_llm_provider
     if provider == "anthropic":
         reply = await _chat_anthropic(db, req, traces, cited_map)
     elif provider == "openai":

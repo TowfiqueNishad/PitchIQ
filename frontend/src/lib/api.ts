@@ -14,9 +14,8 @@ import type {
   SquadAnalyzeResponse,
 } from "@/types/pitchiq";
 
-export const API_BASE =
-  process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") || "http://localhost:8000/api/v1";
-
+const RAW_API = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1").replace(/\/$/, "");
+export const API_BASE = RAW_API.endsWith("/api/v1") ? RAW_API : `${RAW_API}/api/v1`;
 export const SERVER_ORIGIN = API_BASE.replace(/\/api\/v1$/, "");
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {

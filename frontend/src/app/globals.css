@@ -257,3 +257,11 @@ html:not(.dark) main .text-slate-300:not([class*="bg-"]:not(.hud-surface, .stadi
 html:not(.dark) main :is(.text-slate-400, .text-slate-500):not([class*="bg-"]:not(.hud-surface, .stadium-card)) {
   color: #4a5d56;
 }
+
+/* Custom cursor hiding — ONLY active on fine-pointer desktop when CustomCursor mounts */
+@media (pointer: fine) {
+  html.pitchiq-cursor-hidden,
+  html.pitchiq-cursor-hidden * {
+    cursor: none !important;
+  }
+}

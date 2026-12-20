@@ -7,13 +7,14 @@ import { useEffects } from "@/lib/effects";
 const SESSION_KEY = "pitchiq-intro-played";
 
 export function StadiumIntro() {
-  const { reducedMotion, playSfx } = useEffects();
+  const { reducedMotion, isLowEnd, playSfx } = useEffects();
   const [visible, setVisible] = useState(false);
   const [litBanks, setLitBanks] = useState(0);
 
   useEffect(() => {
-    if (reducedMotion) return;
+    if (reducedMotion || isLowEnd) return;
     if (typeof window === "undefined") return;
+    if (window.innerWidth < 768) return;
     if (sessionStorage.getItem(SESSION_KEY)) return;
 
     setVisible(true);
@@ -31,7 +32,7 @@ export function StadiumIntro() {
     timers.push(setTimeout(() => setVisible(false), 2650));
 
     return () => timers.forEach(clearTimeout);
-  }, [reducedMotion, playSfx]);
+  }, [reducedMotion, isLowEnd, playSfx]);
 
   const skip = () => setVisible(false);
 

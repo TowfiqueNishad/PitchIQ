@@ -118,7 +118,7 @@ function CompareContent() {
   return (
     <div className="space-y-6">
       <div>
-        <div className="inline-flex items-center gap-1.5 text-xs font-display uppercase tracking-widest text-cricketred">
+        <div className="inline-flex items-center gap-1.5 text-xs font-display uppercase tracking-widest text-red-700 dark:text-rose-400">
           <Swords className="h-4 w-4" /> FACE-OFF ARENA
         </div>
         <h1 className="text-2xl sm:text-3xl font-display font-extrabold tracking-tight mt-0.5">

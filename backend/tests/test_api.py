@@ -18,13 +18,14 @@ def client():
 
 
 def test_health(client: TestClient):
-    r = client.get("/api/v1/health")
-    assert r.status_code == 200
-    data = r.json()
-    assert data["status"] == "ok"
-    assert data["players_count"] >= 19000
-    assert data["teams_count"] >= 70
-    assert data["model_loaded"] is True
+    for path in ("/health", "/api/v1/health"):
+        r = client.get(path)
+        assert r.status_code == 200
+        data = r.json()
+        assert data["status"] == "ok"
+        assert data["players_count"] >= 19000
+        assert data["teams_count"] >= 70
+        assert data["model_loaded"] is True
 
 
 def test_players_list_and_filters(client: TestClient):
@@ -258,6 +259,18 @@ def test_search_ranks_name_prefix_first_and_escapes_wildcards(client: TestClient
     items = client.get("/api/v1/players?q=Babar&page_size=5").json()["items"]
     assert "Babar Azam" in [p["fullname"] for p in items]
     assert client.get("/api/v1/players?q=%25").json()["total"] == 0
+
+
+def test_error_status_codes_on_bad_ids_and_files(client: TestClient):
+    assert client.get("/api/v1/players/999999999/similar").status_code == 404
+    assert client.get("/api/v1/teams/999999999").status_code == 404
+    assert client.post("/api/v1/compare", json={"player_ids": [999999998, 999999999]}).status_code == 400
+    assert (
+        client.post("/api/v1/squad/analyze", json={"player_ids": list(range(999999900, 999999911))}).status_code
+        == 400
+    )
+    txt = io.BytesIO(b"not a csv")
+    assert client.post("/api/v1/predict/batch", files={"file": ("notes.txt", txt, "text/plain")}).status_code == 400
 
 
 def test_cluster_labels_describe_clusters(client: TestClient):

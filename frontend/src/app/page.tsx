@@ -4,7 +4,6 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { motion } from "framer-motion";
 import {
   ArrowRight,
   BarChart3,
@@ -33,7 +32,19 @@ import type { HealthResponse, PlayerSummary } from "@/types/pitchiq";
 
 const CricketBall3D = dynamic(
   () => import("@/components/hero/CricketBall3D").then((m) => m.CricketBall3D),
-  { ssr: false }
+  {
+    ssr: false,
+    loading: () => (
+      <div className="w-full h-full flex items-center justify-center">
+        <div
+          className="h-40 w-40 rounded-full border-2 border-neongreen/40"
+          style={{
+            background: "radial-gradient(circle at 32% 30%, #FF3B30, #C8102E 52%, #5C0505 100%)",
+          }}
+        />
+      </div>
+    ),
+  }
 );
 const GlobalCricketGlobe = dynamic(
   () => import("@/components/GlobalCricketGlobe").then((m) => m.GlobalCricketGlobe),
@@ -148,14 +159,7 @@ export default function HomePage() {
       <StadiumIntro />
 
       {/* Floodlit Neon Hero + Interactive 3D Cricket Ball */}
-      <motion.section
-        // Slide only, no fade: the hero text is the Largest Contentful Paint, and
-        // starting it at opacity 0 delayed LCP to ~5.5 s on mobile.
-        initial={{ y: 12 }}
-        animate={{ y: 0 }}
-        transition={{ duration: 0.45 }}
-        className="relative overflow-hidden rounded-3xl hud-surface hud-scanlines hud-brackets bg-void/90 text-floodlight border-neongreen/35 p-6 sm:p-10 shadow-2xl"
-      >
+      <section className="relative overflow-hidden rounded-3xl hud-surface hud-scanlines hud-brackets bg-void/90 text-floodlight border-neongreen/35 p-6 sm:p-10 shadow-2xl">
         <div className="pointer-events-none absolute inset-0 bg-stadium-glow" />
         <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
           <div className="lg:col-span-7 space-y-4">
@@ -220,7 +224,7 @@ export default function HomePage() {
             </div>
           </div>
         </div>
-      </motion.section>
+      </section>
 
       {/* Scoreboard Count-Up Stat Cards */}
       <section className="grid grid-cols-2 lg:grid-cols-4 gap-4" aria-label="Quick metrics">

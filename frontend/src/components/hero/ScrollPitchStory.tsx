@@ -52,7 +52,7 @@ export function ScrollPitchStory() {
         .to(stumpMidRef.current, { rotation: 18, transformOrigin: "bottom center", duration: 0.35 }, "-=0.42")
         .fromTo(
           captionRef.current,
-          { opacity: 0.25, y: 14 },
+          { opacity: 0.9, y: 8 },
           { opacity: 1, y: 0, duration: 0.4 },
           "-=0.3"
         );
