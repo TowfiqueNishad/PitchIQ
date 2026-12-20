@@ -165,6 +165,7 @@ export default function ScoutPage() {
                       )}
                     </div>
                     <select
+                      aria-label="Country"
                       value={country}
                       onChange={(e) => setCountry(e.target.value)}
                       className="w-full min-h-[44px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 text-sm"
@@ -227,6 +228,7 @@ export default function ScoutPage() {
                       ))}
                     </div>
                     <select
+                      aria-label="Bowling style"
                       value={bowlingstyle}
                       onChange={(e) => setBowlingstyle(e.target.value)}
                       className="w-full min-h-[44px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 text-sm"

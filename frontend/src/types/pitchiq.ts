@@ -74,6 +74,8 @@ export interface PredictRequest {
   has_photo?: boolean;
   include_similar?: boolean;
   similar_k?: number;
+  /** Existing player's record timestamp; needed to reproduce their stored prediction. */
+  updated_at?: string | null;
 }
 
 export interface SimilarPlayerItem {
@@ -164,7 +166,7 @@ export interface InsightsData {
     total: number;
   }[];
   age_distribution: { bucket: string; count: number }[];
-  bowling_styles: { style: string; count: number }[];
+  bowling_styles: { bowling_style: string; count: number }[];
   model_comparison: {
     model: string;
     accuracy: number;

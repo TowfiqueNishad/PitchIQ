@@ -18,13 +18,14 @@ def client():
 
 
 def test_health(client: TestClient):
-    r = client.get("/api/v1/health")
-    assert r.status_code == 200
-    data = r.json()
-    assert data["status"] == "ok"
-    assert data["players_count"] >= 19000
-    assert data["teams_count"] >= 70
-    assert data["model_loaded"] is True
+    for path in ("/health", "/api/v1/health"):
+        r = client.get(path)
+        assert r.status_code == 200
+        data = r.json()
+        assert data["status"] == "ok"
+        assert data["players_count"] >= 19000
+        assert data["teams_count"] >= 70
+        assert data["model_loaded"] is True
 
 
 def test_players_list_and_filters(client: TestClient):
@@ -175,3 +176,103 @@ def test_assistant_status_and_chat(client: TestClient):
         rc2 = client.post("/api/v1/assistant/chat", json={"message": "Test question"})
         assert rc2.status_code == 200
         assert "Shakib" in rc2.json()["reply"]
+
+
+# ---------------------------------------------------------------------------
+# Regression tests for the flaws found in the Dec 2026 test report
+# ---------------------------------------------------------------------------
+
+
+def test_insights_bowling_styles_avoid_style_key(client: TestClient):
+    """A data key named `style` crashed the Insights page in Recharts (React #62)."""
+    rows = client.get("/api/v1/insights").json()["bowling_styles"]
+    assert rows and all("bowling_style" in r and "style" not in r for r in rows)
+
+
+def test_assistant_errors_do_not_leak_secrets(client: TestClient):
+    with patch("backend.main.settings.llm_api_key", "SECRET-KEY-123"), patch(
+        "backend.main.run_assistant_chat",
+        new=AsyncMock(side_effect=RuntimeError("400 for url 'https://x/y?key=SECRET-KEY-123'")),
+    ):
+        r = client.post("/api/v1/assistant/chat", json={"message": "hi"})
+    assert r.status_code == 502
+    assert "SECRET-KEY-123" not in r.text and "url" not in r.text.lower()
+
+
+def test_predict_with_player_record_matches_profile(client: TestClient):
+    """Role Predictor auto-fill must reproduce the stored profile prediction."""
+    for pid in (239, 65):
+        d = client.get(f"/api/v1/players/{pid}").json()
+        body = {
+            "country_name": d["country_name"],
+            "continent_name": d["continent_name"],
+            "battingstyle": d["battingstyle"],
+            "bowlingstyle": d["bowlingstyle"],
+            "dateofbirth": d["dateofbirth"],
+            "gender": d["gender"],
+            "has_photo": d["has_photo"],
+            "updated_at": d["updated_at"],
+        }
+        p = client.post("/api/v1/predict", json=body).json()
+        assert p["predicted_role"] == d["predicted_role"]
+        for role, prob in d["probabilities"].items():
+            assert abs(p["probabilities"][role] - prob) < 1e-3
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"country_name": "Narnia"},
+        {"country_name": "India", "battingstyle": "banana"},
+        {"country_name": "India", "bowlingstyle": "xyz"},
+        {"country_name": "India", "dateofbirth": "2002-03-15"},
+        {"country_name": "India", "dateofbirth": "15-03-2030"},
+    ],
+)
+def test_predict_rejects_invalid_input(client: TestClient, body):
+    assert client.post("/api/v1/predict", json=body).status_code == 422
+
+
+def test_duplicate_ids_rejected(client: TestClient):
+    assert client.post("/api/v1/squad/analyze", json={"player_ids": [239] * 11}).status_code == 422
+    assert client.post("/api/v1/compare", json={"player_ids": [239, 239]}).status_code == 422
+
+
+def test_compare_three_players_keyed_by_id(client: TestClient):
+    r = client.post("/api/v1/compare", json={"player_ids": [239, 65, 1022]})
+    assert r.status_code == 200
+    for row in r.json()["radar_data"]:
+        assert set(row["values"]) == {"239", "65", "1022"}
+
+
+def test_batch_csv_validation(client: TestClient):
+    no_country = io.BytesIO(b"foo,bar\n1,2\n")
+    r = client.post("/api/v1/predict/batch", files={"file": ("x.csv", no_country, "text/csv")})
+    assert r.status_code == 400
+
+    bad_date = io.BytesIO(b"fullname,country_name,updated_at,bowlingstyle\nA,India,notadate,\n")
+    r = client.post("/api/v1/predict/batch", files={"file": ("x.csv", bad_date, "text/csv")})
+    assert r.status_code == 200 and r.json()["count"] == 1
+
+
+def test_search_ranks_name_prefix_first_and_escapes_wildcards(client: TestClient):
+    items = client.get("/api/v1/players?q=Babar&page_size=5").json()["items"]
+    assert "Babar Azam" in [p["fullname"] for p in items]
+    assert client.get("/api/v1/players?q=%25").json()["total"] == 0
+
+
+def test_error_status_codes_on_bad_ids_and_files(client: TestClient):
+    assert client.get("/api/v1/players/999999999/similar").status_code == 404
+    assert client.get("/api/v1/teams/999999999").status_code == 404
+    assert client.post("/api/v1/compare", json={"player_ids": [999999998, 999999999]}).status_code == 400
+    assert (
+        client.post("/api/v1/squad/analyze", json={"player_ids": list(range(999999900, 999999911))}).status_code
+        == 400
+    )
+    txt = io.BytesIO(b"not a csv")
+    assert client.post("/api/v1/predict/batch", files={"file": ("notes.txt", txt, "text/plain")}).status_code == 400
+
+
+def test_cluster_labels_describe_clusters(client: TestClient):
+    d = client.get("/api/v1/players/239/similar?k=3").json()
+    assert "Profile" in d["cluster_label"] and d["cluster_label"] != "Established Cricket Nations Profile"

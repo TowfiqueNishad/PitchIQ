@@ -10,13 +10,17 @@ export function StadiumAtmosphere() {
   const [particlesReady, setParticlesReady] = useState(false);
 
   useEffect(() => {
-    if (reducedMotion) return;
-    initParticlesEngine(async (engine) => {
-      await loadSlim(engine);
-    })
-      .then(() => setParticlesReady(true))
-      .catch(() => {});
-  }, [reducedMotion]);
+    if (reducedMotion || isLowEnd) return;
+    if (typeof window !== "undefined" && window.innerWidth < 768) return;
+    const timer = setTimeout(() => {
+      initParticlesEngine(async (engine) => {
+        await loadSlim(engine);
+      })
+        .then(() => setParticlesReady(true))
+        .catch(() => {});
+    }, 1200);
+    return () => clearTimeout(timer);
+  }, [reducedMotion, isLowEnd]);
 
   const particleOptions = useMemo(
     () => ({

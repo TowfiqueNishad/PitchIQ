@@ -4,7 +4,6 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { motion } from "framer-motion";
 import {
   ArrowRight,
   BarChart3,
@@ -23,6 +22,7 @@ import { useI18n } from "@/lib/i18n";
 import { StadiumIntro } from "@/components/hero/StadiumIntro";
 import { ScrollPitchStory } from "@/components/hero/ScrollPitchStory";
 import { SpinRandomPlayer } from "@/components/SpinRandomPlayer";
+import { LazyOnVisible } from "@/components/LazyOnVisible";
 import { MagneticButton } from "@/components/ui/MagneticButton";
 import { NeonCard } from "@/components/ui/NeonCard";
 import { ScoreNumber } from "@/components/ui/ScoreNumber";
@@ -32,7 +32,19 @@ import type { HealthResponse, PlayerSummary } from "@/types/pitchiq";
 
 const CricketBall3D = dynamic(
   () => import("@/components/hero/CricketBall3D").then((m) => m.CricketBall3D),
-  { ssr: false }
+  {
+    ssr: false,
+    loading: () => (
+      <div className="w-full h-full flex items-center justify-center">
+        <div
+          className="h-40 w-40 rounded-full border-2 border-neongreen/40"
+          style={{
+            background: "radial-gradient(circle at 32% 30%, #FF3B30, #C8102E 52%, #5C0505 100%)",
+          }}
+        />
+      </div>
+    ),
+  }
 );
 const GlobalCricketGlobe = dynamic(
   () => import("@/components/GlobalCricketGlobe").then((m) => m.GlobalCricketGlobe),
@@ -147,12 +159,7 @@ export default function HomePage() {
       <StadiumIntro />
 
       {/* Floodlit Neon Hero + Interactive 3D Cricket Ball */}
-      <motion.section
-        initial={{ opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.45 }}
-        className="relative overflow-hidden rounded-3xl hud-surface hud-scanlines hud-brackets bg-void/90 text-floodlight border-neongreen/35 p-6 sm:p-10 shadow-2xl"
-      >
+      <section className="relative overflow-hidden rounded-3xl hud-surface hud-scanlines hud-brackets bg-void/90 text-floodlight border-neongreen/35 p-6 sm:p-10 shadow-2xl">
         <div className="pointer-events-none absolute inset-0 bg-stadium-glow" />
         <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
           <div className="lg:col-span-7 space-y-4">
@@ -217,7 +224,7 @@ export default function HomePage() {
             </div>
           </div>
         </div>
-      </motion.section>
+      </section>
 
       {/* Scoreboard Count-Up Stat Cards */}
       <section className="grid grid-cols-2 lg:grid-cols-4 gap-4" aria-label="Quick metrics">
@@ -304,7 +311,9 @@ export default function HomePage() {
       </section>
 
       {/* 3D Global Cricket Map */}
-      <GlobalCricketGlobe />
+      <LazyOnVisible>
+        <GlobalCricketGlobe />
+      </LazyOnVisible>
     </div>
   );
 }

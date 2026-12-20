@@ -6,6 +6,26 @@ export type Lang = "en" | "bn";
 
 const DICTIONARY: Record<Lang, Record<string, string>> = {
   en: {
+    formProfileInput: "Player Profile Input",
+    formAutofill: "Auto-fill from Existing Player (Optional)",
+    formAutofillPlaceholder: "Type a name (e.g. Babar Azam, Shakib)...",
+    formCountry: "Country",
+    formBatting: "Batting Style",
+    formBowling: "Bowling Style",
+    formAge: "Age (10–80, blank = unknown)",
+    formGender: "Gender",
+    formBatUnknown: "Unknown / None",
+    formBowlNone: "None / Does Not Bowl",
+    formMale: "Male (m)",
+    formFemale: "Female (f)",
+    predictButton: "Predict Playing Role",
+    predictLoading: "Consulting Third Umpire...",
+    predictedRole: "PREDICTED ROLE",
+    confidence: "Confidence",
+    classProbabilities: "Class Probabilities (%)",
+    closeCall: "Close call: {second} is only {gap} points behind.",
+    tabSingle: "Single Profile",
+    tabBatch: "Batch CSV",
     brandTag: "Cricket Role Intelligence",
     navHome: "Home",
     navPredict: "Role Predictor",
@@ -49,6 +69,26 @@ const DICTIONARY: Record<Lang, Record<string, string>> = {
     noResults: "No matching players found.",
   },
   bn: {
+    formProfileInput: "খেলোয়াড়ের প্রোফাইল",
+    formAutofill: "বিদ্যমান খেলোয়াড় থেকে পূরণ করুন (ঐচ্ছিক)",
+    formAutofillPlaceholder: "নাম লিখুন (যেমন বাবর আজম, সাকিব)...",
+    formCountry: "দেশ",
+    formBatting: "ব্যাটিং স্টাইল",
+    formBowling: "বোলিং স্টাইল",
+    formAge: "বয়স (১০–৮০, খালি = অজানা)",
+    formGender: "লিঙ্গ",
+    formBatUnknown: "অজানা / নেই",
+    formBowlNone: "নেই / বল করেন না",
+    formMale: "পুরুষ (m)",
+    formFemale: "নারী (f)",
+    predictButton: "খেলার ভূমিকা অনুমান করুন",
+    predictLoading: "থার্ড আম্পায়ারের সিদ্ধান্তের অপেক্ষা...",
+    predictedRole: "অনুমিত ভূমিকা",
+    confidence: "আস্থা",
+    classProbabilities: "ভূমিকা অনুযায়ী সম্ভাবনা (%)",
+    closeCall: "কাছাকাছি সিদ্ধান্ত: {second} মাত্র {gap} পয়েন্ট পিছিয়ে।",
+    tabSingle: "একক প্রোফাইল",
+    tabBatch: "ব্যাচ CSV",
     brandTag: "ক্রিকেট রোল ইন্টেলিজেন্স",
     navHome: "হোম",
     navPredict: "রোল প্রেডিক্টর",
@@ -114,6 +154,11 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
     const saved = localStorage.getItem("pitchiq-lang");
     if (saved === "en" || saved === "bn") setLangState(saved);
   }, []);
+
+  // Keep <html lang> in sync so screen readers and fonts use the right language.
+  useEffect(() => {
+    document.documentElement.lang = lang;
+  }, [lang]);
 
   const setLang = (l: Lang) => {
     setLangState(l);

@@ -210,6 +210,11 @@ def similar_players(
 @router.post("/predict", response_model=PredictResponse, tags=["Predictions"])
 @limiter.limit(settings.rate_limit)
 def predict_role(request: Request, body: PredictRequest, db: Session = Depends(get_db)):
+    if body.country_name != "Unknown" and not ml_service.is_known_country(body.country_name):
+        raise HTTPException(
+            status_code=422,
+            detail=f"Unknown country '{body.country_name}'. Use a country from GET /players/filters, or 'Unknown'.",
+        )
     return predict_profile(db, body)
 
 
@@ -233,6 +238,15 @@ async def predict_batch(request: Request, file: UploadFile = File(...)):
     if len(df) > 1000:
         raise HTTPException(status_code=400, detail="Batch CSV limit is 1,000 rows per request.")
 
+    if "country_name" not in df.columns:
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                "CSV must have a 'country_name' column. Optional columns: fullname, dateofbirth "
+                "(DD-MM-YYYY), gender, battingstyle, bowlingstyle, continent_name, position."
+            ),
+        )
+
     # Fill missing optional columns with defaults matching the players CSV schema
     defaults = {
         "dateofbirth": None,
@@ -249,6 +263,12 @@ async def predict_batch(request: Request, file: UploadFile = File(...)):
             df[col] = default_val
         elif col == "updated_at":
             df[col] = df[col].fillna(default_val)
+
+    # Unparseable timestamps would crash feature building (HTTP 500); fall back to the default.
+    parsed = pd.to_datetime(df["updated_at"], errors="coerce", utc=True)
+    df["updated_at"] = parsed.dt.strftime("%Y-%m-%dT%H:%M:%SZ").fillna(defaults["updated_at"])
+    for col in ("battingstyle", "bowlingstyle"):
+        df[col] = df[col].astype("object").where(df[col].notna(), None)
 
     preds = ml_service.pipeline.predict_dataframe(df)
     rows: List[BatchPredictRow] = []
@@ -382,11 +402,28 @@ async def assistant_chat(request: Request, body: AssistantChatRequest, db: Sessi
     try:
         return await run_assistant_chat(db, body)
     except Exception as exc:
+        # Log details server-side only. Never echo provider errors to clients:
+        # they can contain request URLs, headers or other secrets.
         logger.exception("Assistant chat error")
-        raise HTTPException(status_code=502, detail=f"Assistant provider error: {exc}") from exc
+        raise HTTPException(
+            status_code=502,
+            detail="The Cricket Assistant is temporarily unavailable. Please try again shortly.",
+        ) from exc
 
 
 app.include_router(router)
+
+
+@app.get("/health", response_model=HealthResponse, tags=["System"])
+def root_health(db: Session = Depends(get_db)):
+    return HealthResponse(
+        status="ok",
+        version=settings.app_version,
+        players_count=db.query(func.count(Player.id)).scalar() or 0,
+        teams_count=db.query(func.count(Team.id)).scalar() or 0,
+        model_loaded=ml_service.is_loaded,
+        assistant_enabled=settings.assistant_enabled,
+    )
 
 
 @app.get("/", tags=["System"])

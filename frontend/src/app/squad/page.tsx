@@ -171,8 +171,14 @@ export default function SquadBuilderPage() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {["Bangladesh", "India", "Pakistan", "Australia"].map((c) => (
-            <MagneticButton key={c} variant="cyan" size="sm" onClick={() => autoFillCountry(c)}>
-              {c} XI
+            <MagneticButton
+              key={c}
+              variant="cyan"
+              size="sm"
+              onClick={() => autoFillCountry(c)}
+              title="Auto-picks the players the model is most confident about for each role. Not the official national XI."
+            >
+              Auto {c} XI
             </MagneticButton>
           ))}
           <MagneticButton
@@ -188,7 +194,8 @@ export default function SquadBuilderPage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Player Pool */}
-        <HudPanel title="Player Roster" badge={`${filledCount}/11`} className="lg:col-span-4">
+        {/* On phones the pitch comes first so added players are visible without scrolling past the roster. */}
+        <HudPanel title="Player Roster" badge={`${filledCount}/11`} className="lg:col-span-4 order-2 lg:order-none">
           <div className="flex flex-col max-h-[600px]">
             <div className="flex items-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 mb-3">
               <Search className="h-4 w-4 text-neongreen" />
@@ -239,10 +246,10 @@ export default function SquadBuilderPage() {
         </HudPanel>
 
         {/* Top-Down 2.5D Stadium Field + Power Gauge */}
-        <div className="lg:col-span-8 space-y-5">
+        <div className="lg:col-span-8 space-y-5 order-1 lg:order-none">
           <div style={{ perspective: "900px" }}>
             <div
-              className="relative rounded-3xl overflow-hidden border border-neongreen/40 bg-void shadow-neon-green aspect-[16/11] sm:aspect-[16/10] min-h-[420px]"
+              className="relative rounded-3xl overflow-hidden border border-neongreen/40 bg-void shadow-neon-green aspect-[4/5] sm:aspect-[16/10] sm:min-h-[420px]"
               style={reducedMotion ? undefined : { transform: "rotateX(8deg)", transformStyle: "preserve-3d" }}
             >
               <svg viewBox="0 0 800 500" className="absolute inset-0 w-full h-full" preserveAspectRatio="none">

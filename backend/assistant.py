@@ -229,8 +229,13 @@ async def _chat_gemini(
     traces: List[AssistantToolTrace],
     cited_map: Dict[int, PlayerSummary],
 ) -> str:
-    model = settings.llm_model or "gemini-2.0-flash"
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={settings.llm_api_key}"
+    # "gemini-flash-latest" tracks Google's current Flash model, so the default
+    # does not break when a dated model is retired. Override with LLM_MODEL.
+    model = settings.llm_model or "gemini-flash-latest"
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+    # Send the key as a header, never in the URL: httpx error messages include the
+    # full URL, so a ?key= query parameter would leak the key into logs/responses.
+    headers = {"x-goog-api-key": settings.effective_llm_api_key}
 
     contents: List[Dict[str, Any]] = []
     for m in req.history[-8:]:
@@ -239,14 +244,14 @@ async def _chat_gemini(
 
     tools_payload = [{"functionDeclarations": TOOL_SPECS}]
 
-    async with httpx.AsyncClient(timeout=40.0) as client:
+    async with httpx.AsyncClient(timeout=120.0) as client:
         for _ in range(4):
             body = {
                 "systemInstruction": {"parts": [{"text": SYSTEM_PROMPT}]},
                 "contents": contents,
                 "tools": tools_payload,
             }
-            resp = await client.post(url, json=body)
+            resp = await client.post(url, headers=headers, json=body)
             resp.raise_for_status()
             data = resp.json()
             candidate = data.get("candidates", [{}])[0]
@@ -279,10 +284,10 @@ async def _chat_anthropic(
     traces: List[AssistantToolTrace],
     cited_map: Dict[int, PlayerSummary],
 ) -> str:
-    model = settings.llm_model or "claude-3-5-sonnet-latest"
+    model = settings.llm_model or "claude-opus-5-5"
     url = "https://api.anthropic.com/v1/messages"
     headers = {
-        "x-api-key": settings.llm_api_key,
+        "x-api-key": settings.effective_llm_api_key,
         "anthropic-version": "2023-06-01",
         "content-type": "application/json",
     }
@@ -295,11 +300,13 @@ async def _chat_anthropic(
     ]
     messages.append({"role": "user", "content": req.message})
 
-    async with httpx.AsyncClient(timeout=40.0) as client:
+    async with httpx.AsyncClient(timeout=120.0) as client:
         for _ in range(4):
             body = {
                 "model": model,
-                "max_tokens": 1024,
+                # Thinking is always on for current Claude models and counts toward
+                # max_tokens, so leave enough room for reasoning plus the answer.
+                "max_tokens": 16000,
                 "system": SYSTEM_PROMPT,
                 "tools": tools,
                 "messages": messages,
@@ -308,6 +315,9 @@ async def _chat_anthropic(
             resp.raise_for_status()
             data = resp.json()
             blocks = data.get("content", [])
+            if data.get("stop_reason") == "refusal":
+                return "I can't help with that request. Try asking about players, roles or squads."
+            # Append the full content (including any thinking blocks) unchanged.
             messages.append({"role": "assistant", "content": blocks})
 
             tool_uses = [b for b in blocks if b.get("type") == "tool_use"]
@@ -342,7 +352,7 @@ async def _chat_openai(
     model = settings.llm_model or "gpt-4o-mini"
     url = "https://api.openai.com/v1/chat/completions"
     headers = {
-        "Authorization": f"Bearer {settings.llm_api_key}",
+        "Authorization": f"Bearer {settings.effective_llm_api_key}",
         "Content-Type": "application/json",
     }
     tools = [
@@ -354,7 +364,7 @@ async def _chat_openai(
         messages.append({"role": m.role, "content": m.content})
     messages.append({"role": "user", "content": req.message})
 
-    async with httpx.AsyncClient(timeout=40.0) as client:
+    async with httpx.AsyncClient(timeout=120.0) as client:
         for _ in range(4):
             resp = await client.post(url, headers=headers, json={"model": model, "messages": messages, "tools": tools})
             resp.raise_for_status()
@@ -387,7 +397,7 @@ async def run_assistant_chat(db: Session, req: AssistantChatRequest) -> Assistan
     traces: List[AssistantToolTrace] = []
     cited_map: Dict[int, PlayerSummary] = {}
 
-    provider = settings.llm_provider.strip().lower()
+    provider = settings.effective_llm_provider
     if provider == "anthropic":
         reply = await _chat_anthropic(db, req, traces, cited_map)
     elif provider == "openai":

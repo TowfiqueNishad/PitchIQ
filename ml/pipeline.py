@@ -91,6 +91,10 @@ def build_features(
     """Raw player rows (CSV schema) -> the 20 model features. Same code as notebook section 3.
     country_size: dict from training; pass it at prediction time so one new row isn't size 1."""
     df = players.copy()
+    # Style columns can arrive as all-NaN float columns (e.g. a CSV with an empty column);
+    # cast to object so the string fills below work on every pandas version.
+    for col in ("battingstyle", "bowlingstyle"):
+        df[col] = df[col].astype("object")
     dob = pd.to_datetime(df["dateofbirth"], format="%d-%m-%Y", errors="coerce")
     updated = pd.to_datetime(df["updated_at"]).dt.tz_localize(None)
     placeholder_dob = dob.isna() | ((dob.dt.day == 1) & (dob.dt.month == 1))
@@ -125,6 +129,33 @@ def build_features(
     df["battingstyle"] = df["battingstyle"].fillna("Unknown")
     df["bowlingstyle"] = df["bowlingstyle"].fillna("Unknown")
     return df
+
+
+def _describe_clusters(features: pd.DataFrame, assignments: np.ndarray) -> Dict[int, str]:
+    """Name each KMeans cluster from what its members actually share, instead of a fixed
+    map that may not match the fitted clusters. `features` = output of build_model_features."""
+    feats = features.reset_index(drop=True)
+    overall_age = float(feats["age"].mean())
+    labels: Dict[int, str] = {}
+    for cid in sorted(set(int(c) for c in assignments)):
+        g = feats[assignments == cid]
+        missing = float(((g["bowl_missing"] == 1) & (g["bat_missing"] == 1)).mean())
+        age = g["age"].mean()
+        if missing >= 0.6:
+            name = "Sparse Profiles (styles not recorded)"
+        else:
+            age_txt = f"avg age {age:.0f}" if pd.notna(age) else "age unknown"
+            if pd.notna(age) and age >= overall_age + 8:
+                name = f"Veteran Profiles ({age_txt})"
+            else:
+                name = f"Active-Age Profiles ({age_txt})"
+            pace, spin = float(g["bowl_pace"].mean()), float(g["bowl_spin"].mean())
+            if pace >= 0.6:
+                name = name.replace("Profiles", "Pace-Leaning Profiles")
+            elif spin >= 0.6:
+                name = name.replace("Profiles", "Spin-Leaning Profiles")
+        labels[cid] = name
+    return labels
 
 
 def make_model() -> ImbPipeline:
@@ -217,6 +248,7 @@ class PitchIQPipeline:
         self._X_index: Optional[np.ndarray] = None
         self._cluster_assignments: Optional[np.ndarray] = None
         self._id_to_pos: Dict[int, int] = {}
+        self.cluster_labels: Dict[int, str] = dict(CLUSTER_LABELS)
 
     def raw_dict_to_df(self, profile: Dict[str, Any]) -> pd.DataFrame:
         """Convert a user-supplied profile dict into a 1-row DataFrame matching CSV schema."""
@@ -345,7 +377,7 @@ class PitchIQPipeline:
     def fit_similarity_index(self, players_df: pd.DataFrame, n_clusters: int = 3) -> None:
         """Fit NearestNeighbors and KMeans (k=3, matching notebook) in preprocessed feature space."""
         X = self.build_model_features(players_df)
-        X_prep = self.prep.transform(X).astype(np.float32)
+        X_prep = self._similarity_space(self.prep.transform(X).astype(np.float32))
         self._player_ids = players_df["id"].to_numpy(dtype=np.int64)
         self._X_index = X_prep
         self._id_to_pos = {int(pid): i for i, pid in enumerate(self._player_ids)}
@@ -355,6 +387,24 @@ class PitchIQPipeline:
 
         self._kmeans = KMeans(n_clusters=n_clusters, random_state=RANDOM_STATE, n_init=10)
         self._cluster_assignments = self._kmeans.fit_predict(X_prep)
+        self.cluster_labels = _describe_clusters(X, self._cluster_assignments)
+
+    # Columns that describe how a record was collected, not how a player plays.
+    # They separate Sportmonks from Cricinfo rows almost perfectly, so leaving them in
+    # makes clusters and "similar players" follow the data source instead of the profile.
+    SIMILARITY_EXCLUDED = ("updated_year", "has_photo")
+
+    def _similarity_space(self, X_prep: np.ndarray) -> np.ndarray:
+        X_sim = np.array(X_prep, dtype=np.float32, copy=True)
+        for i, feat in enumerate(self.base_feature_for_col):
+            if feat in self.SIMILARITY_EXCLUDED:
+                X_sim[:, i] = 0.0
+        return X_sim
+
+    def cluster_label(self, cluster_id: Optional[int]) -> str:
+        if cluster_id is None:
+            return "Unclustered"
+        return self.cluster_labels.get(int(cluster_id), f"Cluster {cluster_id}")
 
     def get_similar_by_id(self, player_id: int, k: int = 5) -> Tuple[List[Tuple[int, float]], int]:
         """Return [(neighbor_player_id, similarity_score), ...] and the player's KMeans cluster."""
@@ -384,7 +434,7 @@ class PitchIQPipeline:
             raise RuntimeError("Similarity index is not initialized.")
         raw_df = self.raw_dict_to_df(profile)
         X = self.build_model_features(raw_df)
-        vec = self.prep.transform(X).astype(np.float32)
+        vec = self._similarity_space(self.prep.transform(X).astype(np.float32))
         n_query = min(k, len(self._player_ids))
         dists, indices = self._nn.kneighbors(vec, n_neighbors=n_query)
         neighbors = [

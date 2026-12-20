@@ -6,7 +6,7 @@ import math
 from collections import Counter
 from typing import Any, Dict, List, Optional
 
-from sqlalchemy import asc, desc, func, or_
+from sqlalchemy import asc, case, desc, func, or_
 from sqlalchemy.orm import Session
 
 from backend.config import settings
@@ -28,7 +28,6 @@ from backend.schemas import (
     SquadAnalyzeResponse,
     SquadSuggestion,
 )
-from ml.pipeline import CLUSTER_LABELS
 
 
 def player_to_summary(p: Player) -> PlayerSummary:
@@ -64,6 +63,11 @@ def player_to_summary(p: Player) -> PlayerSummary:
     )
 
 
+def _escape_like(text: str) -> str:
+    """Escape SQL LIKE wildcards so a search for '%' or '_' matches literally."""
+    return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
 def search_players(
     db: Session,
     q: Optional[str] = None,
@@ -84,13 +88,14 @@ def search_players(
 ) -> PaginatedPlayers:
     query = db.query(Player)
 
-    if q and q.strip():
-        term = f"%{q.strip()}%"
+    q_clean = _escape_like(q.strip()) if q and q.strip() else None
+    if q_clean:
+        term = f"%{q_clean}%"
         query = query.filter(
             or_(
-                Player.fullname.ilike(term),
-                Player.country_name.ilike(term),
-                Player.bowlingstyle.ilike(term),
+                Player.fullname.ilike(term, escape="\\"),
+                Player.country_name.ilike(term, escape="\\"),
+                Player.bowlingstyle.ilike(term, escape="\\"),
             )
         )
     if country:
@@ -135,7 +140,18 @@ def search_players(
     }
     col = sort_col_map.get(sort_by, Player.fullname)
     order_fn = desc if sort_order.lower() == "desc" else asc
-    query = query.order_by(order_fn(col), asc(Player.id))
+    if q_clean and sort_by == "fullname" and sort_order.lower() == "asc":
+        # Relevance first for searches: exact name, then names starting with the term,
+        # then a later word starting with it (e.g. "Azam"), then players with photos.
+        relevance = case(
+            (func.lower(Player.fullname) == q_clean.lower(), 0),
+            (Player.fullname.ilike(f"{q_clean}%", escape="\\"), 1),
+            (Player.fullname.ilike(f"% {q_clean}%", escape="\\"), 2),
+            else_=3,
+        )
+        query = query.order_by(relevance, desc(Player.has_photo), asc(Player.fullname), asc(Player.id))
+    else:
+        query = query.order_by(order_fn(col), asc(Player.id))
 
     offset = (page - 1) * page_size
     rows = query.offset(offset).limit(page_size).all()
@@ -191,7 +207,7 @@ def get_player_detail(db: Session, player_id: int) -> Optional[PlayerDetail]:
         raw_playing_role=p.raw_playing_role,
         cricinfo_id=p.cricinfo_id,
         updated_at=p.updated_at,
-        cluster_label=CLUSTER_LABELS.get(p.cluster_id or 0, f"Cluster {p.cluster_id}"),
+        cluster_label=ml_service.pipeline.cluster_label(p.cluster_id),
         top_features=[FeatureContribution(**f) for f in pred["top_features"]],
         model_info=ModelInfo(**pred["model_info"]),
     )
@@ -208,7 +224,9 @@ def predict_profile(db: Session, req: PredictRequest) -> PredictResponse:
         "country_name": req.country_name,
         "continent_name": continent,
         "image_path": "https://cdn.sportmonks.com/custom.png" if req.has_photo else "placeholder",
-        "updated_at": "2023-06-01T00:00:00Z",
+        # The model was trained with the record year as a feature, so an existing
+        # player's own updated_at must be passed through to match their stored prediction.
+        "updated_at": req.updated_at or "2023-06-01T00:00:00Z",
     }
     res = ml_service.pipeline.predict_single(profile, top_k_features=8)
 
@@ -219,7 +237,7 @@ def predict_profile(db: Session, req: PredictRequest) -> PredictResponse:
     if req.include_similar:
         neighbors, cid = ml_service.pipeline.get_similar_by_profile(profile, k=req.similar_k)
         cluster_id = cid
-        cluster_label = CLUSTER_LABELS.get(cid, f"Cluster {cid}")
+        cluster_label = ml_service.pipeline.cluster_label(cid)
         ids = [nid for nid, _ in neighbors]
         players_map = {p.id: p for p in db.query(Player).filter(Player.id.in_(ids)).all()}
         similar_items = [
@@ -255,7 +273,7 @@ def get_similar_players(db: Session, player_id: int, k: int = 5) -> Optional[Sim
     return SimilarPlayersResponse(
         player_id=player_id,
         cluster_id=cid,
-        cluster_label=CLUSTER_LABELS.get(cid, f"Cluster {cid}"),
+        cluster_label=ml_service.pipeline.cluster_label(cid),
         similar_players=items,
     )
 
@@ -280,11 +298,12 @@ def compare_players(db: Session, player_ids: List[int]) -> CompareResponse:
         ("Allrounder Prob", lambda p: round((p.prob_allrounder or 0.0) * 100, 1)),
         ("Keeper Prob", lambda p: round((p.prob_wicketkeeper or 0.0) * 100, 1)),
         ("Age Index", lambda p: _age_score(p.age)),
-        ("Bowling Style", lambda p: 100.0 if p.bowlingstyle else 15.0),
+        ("Model Confidence", lambda p: round((p.confidence or 0.0) * 100, 1)),
     ]
 
     radar_data = [
-        RadarPoint(metric=label, values={p.fullname: fn(p) for p in ordered})
+        # Keyed by player id (as a string): two players can share a full name.
+        RadarPoint(metric=label, values={str(p.id): fn(p) for p in ordered})
         for label, fn in metrics
     ]
 
@@ -558,7 +577,9 @@ def build_insights(db: Session) -> Dict[str, Any]:
         .limit(10)
         .all()
     )
-    bowling_styles = [{"style": s, "count": int(c)} for s, c in bowl_rows]
+    # NOTE: never name a Recharts data key "style" — Recharts spreads row fields onto
+    # SVG shapes, and a string `style` prop crashes React (minified error #62).
+    bowling_styles = [{"bowling_style": s, "count": int(c)} for s, c in bowl_rows]
 
     # Load notebook results.json
     notebook_results: Dict[str, Any] = {}

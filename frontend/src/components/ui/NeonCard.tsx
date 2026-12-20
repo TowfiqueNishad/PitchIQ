@@ -49,7 +49,7 @@ export function NeonCard({
           {children}
           {backContent && (
             <div className="mt-2 flex items-center justify-end gap-1 text-[10px] font-hud uppercase tracking-wider text-electriccyan/80">
-              <RotateCw className="h-3 w-3" /> Tap to flip stats
+              <RotateCw className="h-3 w-3" /> Flip for stats
             </div>
           )}
         </div>
@@ -57,7 +57,7 @@ export function NeonCard({
         <div className="relative z-10">
           {backContent}
           <div className="mt-2 flex items-center justify-end gap-1 text-[10px] font-hud uppercase tracking-wider text-neongreen/80">
-            <RotateCw className="h-3 w-3" /> Tap to flip back
+            <RotateCw className="h-3 w-3" /> Flip back
           </div>
         </div>
       )}

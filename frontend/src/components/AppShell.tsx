@@ -66,6 +66,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const [assistantEnabled, setAssistantEnabled] = useState(false);
   const [apiOnline, setApiOnline] = useState<boolean | null>(null);
+  const [wakingServer, setWakingServer] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [cmdOpen, setCmdOpen] = useState(false);
   const [badgesOpen, setBadgesOpen] = useState(false);
@@ -77,13 +78,36 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     if (typeof window !== "undefined" && "serviceWorker" in navigator) {
       navigator.serviceWorker.register("/sw.js").catch(() => {});
     }
-    api
-      .health()
-      .then((h) => {
-        setApiOnline(true);
-        setAssistantEnabled(h.assistant_enabled);
-      })
-      .catch(() => setApiOnline(false));
+    let cancelled = false;
+    let retryTimer: ReturnType<typeof setTimeout> | null = null;
+    const slowTimer = setTimeout(() => {
+      if (!cancelled) setWakingServer(true);
+    }, 2200);
+
+    const checkHealth = () => {
+      api
+        .health()
+        .then((h) => {
+          if (cancelled) return;
+          clearTimeout(slowTimer);
+          setApiOnline(true);
+          setWakingServer(false);
+          setAssistantEnabled(h.assistant_enabled);
+        })
+        .catch(() => {
+          if (cancelled) return;
+          setApiOnline(false);
+          setWakingServer(true);
+          retryTimer = setTimeout(checkHealth, 4500);
+        });
+    };
+
+    checkHealth();
+    return () => {
+      cancelled = true;
+      clearTimeout(slowTimer);
+      if (retryTimer) clearTimeout(retryTimer);
+    };
   }, []);
 
   // Global Ctrl+K / Cmd+K shortcut for Command Palette
@@ -158,7 +182,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               setCmdOpen(true);
             }}
             className="w-full min-h-[44px] flex items-center justify-between rounded-xl bg-white/5 hover:bg-neongreen/10 border border-white/10 hover:border-neongreen/50 px-3 text-xs text-slate-300 transition"
-            aria-label="Open command palette"
           >
             <span className="inline-flex items-center gap-2">
               <Search className="h-3.5 w-3.5 text-neongreen" /> Quick Search...
@@ -197,7 +220,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               setBadgesOpen(true);
             }}
             className="w-full min-h-[44px] flex items-center justify-between rounded-xl bg-neongreen/10 border border-neongreen/30 hover:border-neongreen px-3 text-xs font-hud transition"
-            aria-label="View achievements and badges"
           >
             <span className="inline-flex items-center gap-2 text-neongreen font-bold">
               <Trophy className="h-4 w-4" /> {unlocked.length}/6 Badges
@@ -232,7 +254,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </button>
             <button
               onClick={toggleLang}
-              aria-label="Toggle English or Bangla"
+              title="Switch language between English and Bangla"
               className="min-h-[44px] flex items-center justify-center rounded-xl bg-white/5 border border-white/10 hover:border-neongreen/50 text-xs font-bold text-neongreen"
             >
               <Languages className="h-3.5 w-3.5 mr-0.5" />
@@ -315,6 +337,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Main Content */}
       <main className="flex-1 lg:pl-64 pb-24 lg:pb-12">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+          {wakingServer && apiOnline !== true && (
+            <div
+              role="status"
+              aria-live="polite"
+              className="mb-4 rounded-2xl border border-electriccyan/50 bg-void/90 px-4 py-3 text-xs text-floodlight flex items-center gap-3 shadow-neon-cyan"
+            >
+              <span className="h-2.5 w-2.5 rounded-full bg-electriccyan animate-ping shrink-0" />
+              <span>
+                <strong className="text-electriccyan font-display">Waking up the server…</strong> Free-tier
+                instances sleep when idle and take ~20–40 seconds to boot. Retrying automatically.
+              </span>
+            </div>
+          )}
           <PageTransition>{children}</PageTransition>
         </div>
       </main>

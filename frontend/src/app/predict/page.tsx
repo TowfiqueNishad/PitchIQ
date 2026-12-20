@@ -25,7 +25,7 @@ import { ScoreNumber } from "@/components/ui/ScoreNumber";
 import { ConfidenceGauge } from "@/components/ConfidenceGauge";
 import { CricketBallLoader } from "@/components/CricketBallLoader";
 import { RoleBadge } from "@/components/RoleBadge";
-import type { BatchPredictResponse, FilterOptions, PlayerSummary, PredictResponse } from "@/types/pitchiq";
+import type { BatchPredictResponse, FilterOptions, PlayerDetail, PlayerSummary, PredictResponse } from "@/types/pitchiq";
 
 const ROLE_COLORS: Record<string, string> = {
   Allrounder: "#39FF88",
@@ -52,7 +52,10 @@ export default function PredictPage() {
   // Pick existing player search
   const [playerSearch, setPlayerSearch] = useState("");
   const [playerHits, setPlayerHits] = useState<PlayerSummary[]>([]);
-  const [pickedPlayer, setPickedPlayer] = useState<PlayerSummary | null>(null);
+  // Full record of the auto-filled player. While set (and the form is untouched), the
+  // request carries the player's exact DOB, photo flag and record date, so the result
+  // matches the prediction shown on their profile page.
+  const [pickedPlayer, setPickedPlayer] = useState<PlayerDetail | null>(null);
 
   // Third-Umpire Reveal State
   const [loading, setLoading] = useState(false);
@@ -85,15 +88,26 @@ export default function PredictPage() {
     return () => clearTimeout(timer);
   }, [playerSearch]);
 
-  const applyExistingPlayer = (p: PlayerSummary) => {
-    setPickedPlayer(p);
+  const applyExistingPlayer = async (p: PlayerSummary) => {
+    setPlayerSearch("");
+    setPlayerHits([]);
     setCountry(p.country_name || "Bangladesh");
     setBattingstyle(p.battingstyle || "");
     setBowlingstyle(p.bowlingstyle || "");
-    setAge(p.age ? String(Math.round(p.age)) : "25");
+    // Leave age empty when unknown: the model treats "no DOB" as its own signal.
+    setAge(p.age ? p.age.toFixed(1) : "");
     setGender(p.gender === "f" ? "f" : "m");
-    setPlayerSearch("");
-    setPlayerHits([]);
+    try {
+      setPickedPlayer(await api.getPlayer(p.id));
+    } catch {
+      setPickedPlayer(null);
+    }
+  };
+
+  /** Any manual edit turns the form into a custom profile again. */
+  const edited = <T,>(setter: (v: T) => void) => (v: T) => {
+    setter(v);
+    setPickedPlayer(null);
   };
 
   const handlePredict = async (e: React.FormEvent) => {
@@ -112,8 +126,15 @@ export default function PredictPage() {
           country_name: country,
           battingstyle: battingstyle || null,
           bowlingstyle: bowlingstyle || null,
-          age: age ? Number(age) : null,
           gender,
+          ...(pickedPlayer
+            ? {
+                dateofbirth: pickedPlayer.dateofbirth || null,
+                age: pickedPlayer.dateofbirth ? null : age ? Number(age) : null,
+                has_photo: pickedPlayer.has_photo,
+                updated_at: pickedPlayer.updated_at || null,
+              }
+            : { age: age ? Number(age) : null }),
         }),
         reducedMotion ? Promise.resolve() : new Promise((r) => setTimeout(r, 1150)),
       ]);
@@ -123,7 +144,8 @@ export default function PredictPage() {
       playSfx("batCrack");
       haptic(18);
       recordPrediction();
-      if (!reducedMotion) {
+      // Celebrate only confident calls; a near coin-flip shouldn't get confetti.
+      if (!reducedMotion && res.confidence >= 0.5) {
         confetti({
           particleCount: 55,
           spread: 65,
@@ -162,6 +184,15 @@ export default function PredictPage() {
       }))
     : [];
 
+  // Flag predictions where the runner-up is within 5 percentage points.
+  const closeCall = (() => {
+    if (!result) return null;
+    const sorted = Object.entries(result.probabilities).sort((a, b) => b[1] - a[1]);
+    if (sorted.length < 2) return null;
+    const gap = (sorted[0][1] - sorted[1][1]) * 100;
+    return gap < 5 ? { second: sorted[1][0], gap } : null;
+  })();
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -176,7 +207,7 @@ export default function PredictPage() {
               tab === "single" ? "bg-neongreen text-void" : "text-[var(--text-secondary)]"
             }`}
           >
-            Single Profile
+            {t("tabSingle")}
           </button>
           <button
             onClick={() => setTab("batch")}
@@ -184,7 +215,7 @@ export default function PredictPage() {
               tab === "batch" ? "bg-electriccyan text-void" : "text-[var(--text-secondary)]"
             }`}
           >
-            <FileSpreadsheet className="h-4 w-4" /> Batch CSV
+            <FileSpreadsheet className="h-4 w-4" /> {t("tabBatch")}
           </button>
         </div>
       </div>
@@ -198,25 +229,26 @@ export default function PredictPage() {
       {tab === "single" ? (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           {/* Form Panel */}
-          <HudPanel title="Player Profile Input" badge="CATBOOST" className="lg:col-span-5">
+          <HudPanel title={t("formProfileInput")} badge="CATBOOST" className="lg:col-span-5">
             <div className="space-y-5">
               {/* Auto-fill from existing player */}
               <div className="relative">
-                <label className="block text-xs font-hud uppercase tracking-wider text-electriccyan mb-1.5">
-                  Auto-fill from Existing Player (Optional)
+                <label htmlFor="pp-autofill" className="block text-xs font-hud uppercase tracking-wider text-electriccyan mb-1.5">
+                  {t("formAutofill")}
                 </label>
                 <div className="flex items-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3">
                   <Search className="h-4 w-4 text-neongreen" />
                   <input
                     type="text"
+                    id="pp-autofill"
                     value={playerSearch}
                     onChange={(e) => setPlayerSearch(e.target.value)}
-                    placeholder="Type a name (e.g. Babar Azam, Shakib)..."
+                    placeholder={t("formAutofillPlaceholder")}
                     className="w-full min-h-[44px] bg-transparent px-2.5 text-sm focus:outline-none"
                   />
                 </div>
                 {playerHits.length > 0 && (
-                  <div className="absolute z-20 left-0 right-0 mt-1 rounded-xl bg-void/95 border border-neongreen/50 shadow-xl overflow-hidden">
+                  <div className="absolute z-30 left-0 right-0 mt-1 rounded-xl bg-void border border-neongreen/50 shadow-2xl overflow-hidden">
                     {playerHits.map((p) => (
                       <button
                         type="button"
@@ -251,12 +283,13 @@ export default function PredictPage() {
 
               <form onSubmit={handlePredict} className="space-y-4">
                 <div>
-                  <label className="block text-xs font-hud uppercase tracking-wider text-[var(--text-secondary)] mb-1">
-                    Country
+                  <label htmlFor="pp-country" className="block text-xs font-hud uppercase tracking-wider text-[var(--text-secondary)] mb-1">
+                    {t("formCountry")}
                   </label>
                   <select
-                    value={country}
-                    onChange={(e) => setCountry(e.target.value)}
+                    id="pp-country"
+                      value={country}
+                    onChange={(e) => edited(setCountry)(e.target.value)}
                     className="w-full min-h-[44px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 text-sm"
                   >
                     {(filters?.countries || ["Bangladesh", "India", "Pakistan", "Australia", "England"]).map((c) => (
@@ -269,15 +302,16 @@ export default function PredictPage() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-hud uppercase tracking-wider text-[var(--text-secondary)] mb-1">
-                      Batting Style
+                    <label htmlFor="pp-bat" className="block text-xs font-hud uppercase tracking-wider text-[var(--text-secondary)] mb-1">
+                      {t("formBatting")}
                     </label>
                     <select
+                      id="pp-bat"
                       value={battingstyle}
-                      onChange={(e) => setBattingstyle(e.target.value)}
+                      onChange={(e) => edited(setBattingstyle)(e.target.value)}
                       className="w-full min-h-[44px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 text-sm"
                     >
-                      <option value="">Unknown / None</option>
+                      <option value="">{t("formBatUnknown")}</option>
                       {(filters?.batting_styles || ["right-hand-bat", "left-hand-bat"]).map((b) => (
                         <option key={b} value={b}>
                           {b}
@@ -287,15 +321,16 @@ export default function PredictPage() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-hud uppercase tracking-wider text-[var(--text-secondary)] mb-1">
-                      Bowling Style
+                    <label htmlFor="pp-bowl" className="block text-xs font-hud uppercase tracking-wider text-[var(--text-secondary)] mb-1">
+                      {t("formBowling")}
                     </label>
                     <select
+                      id="pp-bowl"
                       value={bowlingstyle}
-                      onChange={(e) => setBowlingstyle(e.target.value)}
+                      onChange={(e) => edited(setBowlingstyle)(e.target.value)}
                       className="w-full min-h-[44px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 text-sm"
                     >
-                      <option value="">None / Does Not Bowl</option>
+                      <option value="">{t("formBowlNone")}</option>
                       {(
                         filters?.bowling_styles || [
                           "right-arm-fast-medium",
@@ -315,29 +350,33 @@ export default function PredictPage() {
 
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-hud uppercase tracking-wider text-[var(--text-secondary)] mb-1">
-                      Age (10–80)
+                    <label htmlFor="pp-age" className="block text-xs font-hud uppercase tracking-wider text-[var(--text-secondary)] mb-1">
+                      {t("formAge")}
                     </label>
                     <input
                       type="number"
                       min={10}
                       max={80}
+                      step="any"
+                      id="pp-age"
                       value={age}
-                      onChange={(e) => setAge(e.target.value)}
+                      onChange={(e) => edited(setAge)(e.target.value)}
+                      placeholder="Unknown"
                       className="w-full min-h-[44px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 text-sm"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-hud uppercase tracking-wider text-[var(--text-secondary)] mb-1">
-                      Gender
+                    <label htmlFor="pp-gender" className="block text-xs font-hud uppercase tracking-wider text-[var(--text-secondary)] mb-1">
+                      {t("formGender")}
                     </label>
                     <select
+                      id="pp-gender"
                       value={gender}
-                      onChange={(e) => setGender(e.target.value as "m" | "f")}
+                      onChange={(e) => edited(setGender)(e.target.value as "m" | "f")}
                       className="w-full min-h-[44px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 text-sm"
                     >
-                      <option value="m">Male (m)</option>
-                      <option value="f">Female (f)</option>
+                      <option value="m">{t("formMale")}</option>
+                      <option value="f">{t("formFemale")}</option>
                     </select>
                   </div>
                 </div>
@@ -351,7 +390,7 @@ export default function PredictPage() {
                   icon={<Sparkles className="h-4 w-4" />}
                   className="w-full"
                 >
-                  {loading ? "Consulting Third Umpire..." : "Predict Playing Role"}
+                  {loading ? t("predictLoading") : t("predictButton")}
                 </MagneticButton>
               </form>
             </div>
@@ -429,17 +468,22 @@ export default function PredictPage() {
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
                       <div className="flex flex-col items-center">
                         <div className="text-[11px] font-display uppercase tracking-[0.25em] text-neongreen mb-2">
-                          PREDICTED ROLE
+                          {t("predictedRole")}
                         </div>
                         <ConfidenceGauge role={result.predicted_role} confidence={result.confidence} />
                         <div className="mt-2 text-xs font-hud text-electriccyan">
-                          Confidence: <ScoreNumber value={result.confidence * 100} decimals={1} suffix="%" />
+                          {t("confidence")}: <ScoreNumber value={result.confidence * 100} decimals={1} suffix="%" />
                         </div>
+                        {closeCall && (
+                          <div className="mt-2 rounded-lg border border-amber-400/50 bg-amber-400/10 px-3 py-1.5 text-xs text-amber-300 text-center">
+                            {t("closeCall").replace("{second}", closeCall.second).replace("{gap}", closeCall.gap.toFixed(1))}
+                          </div>
+                        )}
                       </div>
 
                       <div className="h-52">
                         <div className="text-xs font-hud uppercase tracking-wider text-electriccyan mb-2">
-                          Class Probabilities (%)
+                          {t("classProbabilities")}
                         </div>
                         <ResponsiveContainer width="100%" height="100%">
                           <BarChart data={probChartData} layout="vertical" margin={{ left: 16, right: 16 }}>

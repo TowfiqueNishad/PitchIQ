@@ -3,7 +3,7 @@
 import React from "react";
 
 const ROLE_STYLES: Record<string, string> = {
-  Batsman: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border-emerald-500/30",
+  Batsman: "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border-emerald-500/30",
   Bowler: "bg-cricketred/15 text-cricketred dark:text-rose-300 border-cricketred/30",
   Allrounder: "bg-amberboard/20 text-amber-800 dark:text-amberboard border-amberboard/40",
   Wicketkeeper: "bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/30",

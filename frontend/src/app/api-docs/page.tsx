@@ -87,8 +87,8 @@ export default function ApiDocsPage() {
               <span
                 className={`inline-flex justify-center w-16 shrink-0 rounded-lg px-2 py-1 text-xs font-mono font-bold ${
                   ep.method === "GET"
-                    ? "bg-emerald-500/15 text-emerald-500"
-                    : "bg-amberboard/20 text-amber-600 dark:text-amberboard"
+                    ? "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300"
+                    : "bg-amberboard/20 text-amber-800 dark:text-amberboard"
                 }`}
               >
                 {ep.method}

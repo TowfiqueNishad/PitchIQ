@@ -224,3 +224,44 @@
     animation: none !important;
   }
 }
+
+/* ---------------------------------------------------------------------------
+   Light theme text contrast (WCAG AA)
+   The neon palette is tuned for the dark stadium. On light surfaces, text in
+   neon green / cyan / floodlight white is unreadable (1.05–1.5:1). Inside the
+   main content area, re-map text colours to darker equivalents.
+   - Neon/red/amber text: always darkened (tinted bg-x/10 badges are light too).
+   - White/floodlight/slate text: kept on elements that paint their own solid
+     background (e.g. a red button), except glass panels, which turn light.
+   - Anything on a surface that stays dark in both themes (avatars, the squad
+     pitch: bg-pitch/slate/teal/void) keeps its neon colour.
+--------------------------------------------------------------------------- */
+html:not(.dark) main :is(.text-neongreen, .text-amberboard, [class*="text-neongreen/"]):not([class*="bg-pitch"], [class*="bg-slate-8"], [class*="bg-slate-9"], [class*="bg-teal-9"], [class*="bg-emerald-8"], [class*="bg-void"]:not(.hud-surface, .stadium-card), :is([class*="bg-pitch"], [class*="bg-slate-8"], [class*="bg-slate-9"], [class*="bg-teal-9"], [class*="bg-emerald-8"], [class*="bg-void"]:not(.hud-surface, .stadium-card)) *) {
+  color: #0a6b38;
+}
+html:not(.dark) main :is(.text-electriccyan, [class*="text-electriccyan/"]):not([class*="bg-pitch"], [class*="bg-slate-8"], [class*="bg-slate-9"], [class*="bg-teal-9"], [class*="bg-emerald-8"], [class*="bg-void"]:not(.hud-surface, .stadium-card), :is([class*="bg-pitch"], [class*="bg-slate-8"], [class*="bg-slate-9"], [class*="bg-teal-9"], [class*="bg-emerald-8"], [class*="bg-void"]:not(.hud-surface, .stadium-card)) *) {
+  color: #006f80;
+}
+html:not(.dark) main .text-cricketred:not([class*="bg-pitch"], [class*="bg-slate-8"], [class*="bg-slate-9"], [class*="bg-teal-9"], [class*="bg-emerald-8"], [class*="bg-void"]:not(.hud-surface, .stadium-card), :is([class*="bg-pitch"], [class*="bg-slate-8"], [class*="bg-slate-9"], [class*="bg-teal-9"], [class*="bg-emerald-8"], [class*="bg-void"]:not(.hud-surface, .stadium-card)) *) {
+  color: #a30500;
+}
+html:not(.dark) main .text-amber-300:not([class*="bg-pitch"], [class*="bg-slate-8"], [class*="bg-slate-9"], [class*="bg-teal-9"], [class*="bg-emerald-8"], [class*="bg-void"]:not(.hud-surface, .stadium-card), :is([class*="bg-pitch"], [class*="bg-slate-8"], [class*="bg-slate-9"], [class*="bg-teal-9"], [class*="bg-emerald-8"], [class*="bg-void"]:not(.hud-surface, .stadium-card)) *) {
+  color: #7a4f00;
+}
+html:not(.dark) main :is(.text-floodlight, .text-white, .text-slate-100):not([class*="bg-"]:not(.hud-surface, .stadium-card)) {
+  color: var(--text-primary);
+}
+html:not(.dark) main .text-slate-300:not([class*="bg-"]:not(.hud-surface, .stadium-card)) {
+  color: #33463f;
+}
+html:not(.dark) main :is(.text-slate-400, .text-slate-500):not([class*="bg-"]:not(.hud-surface, .stadium-card)) {
+  color: #4a5d56;
+}
+
+/* Custom cursor hiding — ONLY active on fine-pointer desktop when CustomCursor mounts */
+@media (pointer: fine) {
+  html.pitchiq-cursor-hidden,
+  html.pitchiq-cursor-hidden * {
+    cursor: none !important;
+  }
+}

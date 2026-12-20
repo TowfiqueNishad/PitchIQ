@@ -23,12 +23,15 @@ class Settings(BaseSettings):
 
     database_url: str = f"sqlite:///{(BACKEND_DIR / 'pitchiq.db').as_posix()}"
     cors_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
+    allowed_origins: str = ""
     pitchiq_api_key: str = ""
     rate_limit: str = "120/minute"
 
-    # Optional AI Cricket Assistant
+    # Optional AI Cricket Assistant (backend-only secrets, never sent to browser)
     llm_provider: str = "gemini"  # gemini | anthropic | openai
     llm_api_key: str = ""
+    gemini_api_key: str = ""
+    anthropic_api_key: str = ""
     llm_model: str = ""
 
     # Paths
@@ -38,11 +41,32 @@ class Settings(BaseSettings):
 
     @property
     def cors_origin_list(self) -> List[str]:
-        return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+        raw = self.allowed_origins.strip() or self.cors_origins
+        return [o.strip().rstrip("/") for o in raw.split(",") if o.strip()]
+
+    @property
+    def effective_llm_api_key(self) -> str:
+        if self.llm_api_key.strip():
+            return self.llm_api_key.strip()
+        if self.gemini_api_key.strip():
+            return self.gemini_api_key.strip()
+        if self.anthropic_api_key.strip():
+            return self.anthropic_api_key.strip()
+        return ""
+
+    @property
+    def effective_llm_provider(self) -> str:
+        if self.llm_api_key.strip():
+            return self.llm_provider.strip().lower()
+        if self.gemini_api_key.strip():
+            return "gemini"
+        if self.anthropic_api_key.strip():
+            return "anthropic"
+        return self.llm_provider.strip().lower()
 
     @property
     def assistant_enabled(self) -> bool:
-        return bool(self.llm_api_key and self.llm_api_key.strip())
+        return bool(self.effective_llm_api_key)
 
 
 settings = Settings()
