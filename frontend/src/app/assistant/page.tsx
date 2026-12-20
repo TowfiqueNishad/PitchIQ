@@ -16,6 +16,35 @@ interface ChatTurn {
   cited_players?: PlayerSummary[];
 }
 
+function renderFormattedText(text: string) {
+  return text.split("\n").map((line, li) => {
+    const cleanLine = line.replace(/^#{1,3}\s+/, "");
+    const isHeading = /^#{1,3}\s+/.test(line);
+    const tokens = cleanLine.split(/(\*\*[^*]+\*\*|`[^`]+`|\*[^*]+\*)/g);
+    const rendered = tokens.map((tok, ti) => {
+      if (tok.startsWith("**") && tok.endsWith("**")) {
+        return <strong key={ti} className="font-bold">{tok.slice(2, -2)}</strong>;
+      }
+      if (tok.startsWith("`") && tok.endsWith("`")) {
+        return (
+          <code key={ti} className="rounded bg-black/10 dark:bg-white/10 px-1 py-0.5 font-mono text-xs">
+            {tok.slice(1, -1)}
+          </code>
+        );
+      }
+      if (tok.startsWith("*") && tok.endsWith("*") && tok.length > 2) {
+        return <em key={ti} className="opacity-80">{tok.slice(1, -1)}</em>;
+      }
+      return <React.Fragment key={ti}>{tok}</React.Fragment>;
+    });
+    return (
+      <div key={li} className={isHeading ? "font-display font-bold text-base mb-1" : li > 0 ? "mt-1" : ""}>
+        {rendered}
+      </div>
+    );
+  });
+}
+
 const STARTER_PROMPTS = [
   "Who could replace an injured left-arm spinner from Bangladesh?",
   "Find young right-arm fast bowlers from Pakistan under age 25.",
@@ -124,7 +153,7 @@ export default function AssistantPage() {
                     : "bg-[var(--bg-primary)] border border-[var(--border-subtle)]"
                 }`}
               >
-                <div className="whitespace-pre-wrap leading-relaxed">{m.content}</div>
+                <div className="leading-relaxed">{renderFormattedText(m.content)}</div>
 
                 {m.tools_used && m.tools_used.length > 0 && (
                   <div className="flex flex-wrap gap-1.5 pt-1 border-t border-[var(--border-subtle)]">

@@ -157,17 +157,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <CustomCursor />
 
       {/* Desktop HUD Sidebar */}
-      <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 bg-void/90 backdrop-blur-xl text-floodlight border-r border-neongreen/20 z-30">
-        <div className="p-5 border-b border-white/10 flex items-center justify-between">
+      <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 bg-white/95 dark:bg-void/95 backdrop-blur-xl text-pitch-950 dark:text-floodlight border-r border-pitch-800/15 dark:border-neongreen/20 z-30 transition-colors">
+        <div className="p-5 border-b border-pitch-800/10 dark:border-white/10 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-3 group">
-            <div className="h-10 w-10 rounded-xl bg-cricketred flex items-center justify-center shadow-neon-red border border-neongreen/60 group-hover:scale-105 transition">
+            <div className="h-10 w-10 rounded-xl bg-cricketred flex items-center justify-center shadow-md dark:shadow-neon-red border border-pitch-800/20 dark:border-neongreen/60 group-hover:scale-105 transition">
               <span className="font-display font-black text-white text-sm">PQ</span>
             </div>
             <div>
-              <div className="font-display font-extrabold text-lg tracking-wider leading-none">
-                PITCH<span className="text-neongreen">IQ</span>
+              <div className="font-display font-extrabold text-lg tracking-wider leading-none text-pitch-950 dark:text-floodlight">
+                PITCH<span className="text-emerald-700 dark:text-neongreen">IQ</span>
               </div>
-              <div className="text-[10px] font-hud uppercase tracking-widest text-electriccyan mt-1">
+              <div className="text-[10px] font-hud uppercase tracking-widest text-teal-700 dark:text-electriccyan mt-1">
                 {t("brandTag")}
               </div>
             </div>
@@ -181,12 +181,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               playSfx("tick");
               setCmdOpen(true);
             }}
-            className="w-full min-h-[44px] flex items-center justify-between rounded-xl bg-white/5 hover:bg-neongreen/10 border border-white/10 hover:border-neongreen/50 px-3 text-xs text-slate-300 transition"
+            className="w-full min-h-[44px] flex items-center justify-between rounded-xl bg-pitch-800/5 dark:bg-white/5 hover:bg-pitch-800/10 dark:hover:bg-neongreen/10 border border-pitch-800/15 dark:border-white/10 hover:border-pitch-800/40 dark:hover:border-neongreen/50 px-3 text-xs text-pitch-900 dark:text-slate-300 transition"
           >
             <span className="inline-flex items-center gap-2">
-              <Search className="h-3.5 w-3.5 text-neongreen" /> Quick Search...
+              <Search className="h-3.5 w-3.5 text-emerald-700 dark:text-neongreen" /> Quick Search...
             </span>
-            <kbd className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-hud text-electriccyan">Ctrl K</kbd>
+            <kbd className="rounded bg-pitch-800/10 dark:bg-white/10 px-1.5 py-0.5 text-[10px] font-hud text-teal-800 dark:text-electriccyan">Ctrl K</kbd>
           </button>
         </div>
 
@@ -201,11 +201,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 onClick={() => playSfx("tick")}
                 className={`relative min-h-[38px] flex items-center gap-3 px-3.5 py-2 rounded-xl text-sm font-medium transition-all ${
                   active
-                    ? "bg-pitch-800/70 text-neongreen border border-neongreen/50 shadow-neon-green"
-                    : "text-slate-300 hover:bg-white/5 hover:text-floodlight"
+                    ? "bg-pitch-800 text-white dark:bg-pitch-800/70 dark:text-neongreen border border-pitch-800 dark:border-neongreen/50 shadow-sm dark:shadow-neon-green"
+                    : "text-pitch-900 dark:text-slate-300 hover:bg-pitch-800/10 dark:hover:bg-white/5 hover:text-pitch-950 dark:hover:text-floodlight"
                 }`}
               >
-                <Icon className={`h-4 w-4 shrink-0 ${active ? "text-neongreen" : "text-electriccyan/80"}`} />
+                <Icon
+                  className={`h-4 w-4 shrink-0 ${
+                    active ? "text-neongreen" : "text-teal-700 dark:text-electriccyan/80"
+                  }`}
+                />
                 <span className="font-hud text-sm tracking-wide">{t(item.labelKey)}</span>
               </Link>
             );
@@ -213,18 +217,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </nav>
 
         {/* Bottom HUD Controls */}
-        <div className="p-3.5 border-t border-white/10 space-y-2.5">
+        <div className="p-3.5 border-t border-pitch-800/10 dark:border-white/10 space-y-2.5">
           <button
             onClick={() => {
               playSfx("tick");
               setBadgesOpen(true);
             }}
-            className="w-full min-h-[44px] flex items-center justify-between rounded-xl bg-neongreen/10 border border-neongreen/30 hover:border-neongreen px-3 text-xs font-hud transition"
+            className="w-full min-h-[44px] flex items-center justify-between rounded-xl bg-emerald-700/10 dark:bg-neongreen/10 border border-emerald-700/30 dark:border-neongreen/30 hover:border-emerald-700 dark:hover:border-neongreen px-3 text-xs font-hud transition"
           >
-            <span className="inline-flex items-center gap-2 text-neongreen font-bold">
+            <span className="inline-flex items-center gap-2 text-emerald-800 dark:text-neongreen font-bold">
               <Trophy className="h-4 w-4" /> {unlocked.length}/6 Badges
             </span>
-            <span className="scoreboard-num text-electriccyan">{totalXp} XP</span>
+            <span className="scoreboard-num text-teal-800 dark:text-electriccyan">{totalXp} XP</span>
           </button>
 
           <div className="grid grid-cols-4 gap-1.5">
@@ -234,8 +238,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               aria-label={soundEnabled ? "Mute sound effects" : "Enable sound effects"}
               className={`min-h-[44px] flex items-center justify-center rounded-xl border transition ${
                 soundEnabled
-                  ? "bg-neongreen/15 border-neongreen/60 text-neongreen"
-                  : "bg-white/5 border-white/10 text-slate-400 hover:text-white"
+                  ? "bg-emerald-700/15 dark:bg-neongreen/15 border-emerald-700/50 dark:border-neongreen/60 text-emerald-800 dark:text-neongreen"
+                  : "bg-pitch-800/5 dark:bg-white/5 border-pitch-800/15 dark:border-white/10 text-slate-600 dark:text-slate-400 hover:text-pitch-950 dark:hover:text-white"
               }`}
             >
               {soundEnabled ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
@@ -246,8 +250,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               aria-label="Toggle reduced visual effects"
               className={`min-h-[44px] flex items-center justify-center rounded-xl border transition ${
                 reducedMotion
-                  ? "bg-electriccyan/15 border-electriccyan/60 text-electriccyan"
-                  : "bg-white/5 border-white/10 text-slate-400 hover:text-white"
+                  ? "bg-teal-700/15 dark:bg-electriccyan/15 border-teal-700/50 dark:border-electriccyan/60 text-teal-800 dark:text-electriccyan"
+                  : "bg-pitch-800/5 dark:bg-white/5 border-pitch-800/15 dark:border-white/10 text-slate-600 dark:text-slate-400 hover:text-pitch-950 dark:hover:text-white"
               }`}
             >
               <Wind className="h-4 w-4" />
@@ -255,7 +259,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <button
               onClick={toggleLang}
               title="Switch language between English and Bangla"
-              className="min-h-[44px] flex items-center justify-center rounded-xl bg-white/5 border border-white/10 hover:border-neongreen/50 text-xs font-bold text-neongreen"
+              className="min-h-[44px] flex items-center justify-center rounded-xl bg-pitch-800/5 dark:bg-white/5 border border-pitch-800/15 dark:border-white/10 hover:border-emerald-700 dark:hover:border-neongreen/50 text-xs font-bold text-emerald-800 dark:text-neongreen"
             >
               <Languages className="h-3.5 w-3.5 mr-0.5" />
               {lang === "en" ? "BN" : "EN"}
@@ -263,20 +267,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <button
               onClick={toggleTheme}
               aria-label="Toggle dark or light theme"
-              className="min-h-[44px] flex items-center justify-center rounded-xl bg-white/5 border border-white/10 hover:border-electriccyan/50 text-electriccyan"
+              className="min-h-[44px] flex items-center justify-center rounded-xl bg-pitch-800/5 dark:bg-white/5 border border-pitch-800/15 dark:border-white/10 hover:border-teal-700 dark:hover:border-electriccyan/50 text-teal-800 dark:text-electriccyan"
             >
               {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </button>
           </div>
 
-          <div className="flex items-center gap-2 px-1 text-[11px] font-hud text-slate-400">
+          <div className="flex items-center gap-2 px-1 text-[11px] font-hud text-slate-600 dark:text-slate-400">
             <span
               className={`h-2 w-2 rounded-full ${
                 apiOnline === true
-                  ? "bg-neongreen shadow-neon-green"
+                  ? "bg-emerald-600 dark:bg-neongreen dark:shadow-neon-green"
                   : apiOnline === false
                   ? "bg-cricketred"
-                  : "bg-electriccyan animate-pulse"
+                  : "bg-teal-600 dark:bg-electriccyan animate-pulse"
               }`}
             />
             <span>
@@ -291,28 +295,28 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </aside>
 
       {/* Mobile Top HUD Bar */}
-      <header className="lg:hidden sticky top-0 z-30 bg-void/92 backdrop-blur-xl border-b border-neongreen/20 px-3 py-2 flex items-center justify-between text-floodlight">
+      <header className="lg:hidden sticky top-0 z-30 bg-white/95 dark:bg-void/95 backdrop-blur-xl border-b border-pitch-800/15 dark:border-neongreen/20 px-3 py-2 flex items-center justify-between text-pitch-950 dark:text-floodlight transition-colors">
         <Link href="/" className="flex items-center gap-2 min-h-[44px]">
-          <div className="h-8 w-8 rounded-lg bg-cricketred flex items-center justify-center border border-neongreen/60">
+          <div className="h-8 w-8 rounded-lg bg-cricketred flex items-center justify-center border border-pitch-800/20 dark:border-neongreen/60">
             <span className="font-display font-black text-white text-xs">PQ</span>
           </div>
-          <span className="font-display font-extrabold text-base tracking-wider">
-            PITCH<span className="text-neongreen">IQ</span>
+          <span className="font-display font-extrabold text-base tracking-wider text-pitch-950 dark:text-floodlight">
+            PITCH<span className="text-emerald-700 dark:text-neongreen">IQ</span>
           </span>
         </Link>
         <div className="flex items-center gap-1.5">
           <button
             onClick={() => setCmdOpen(true)}
             aria-label="Search players and pages"
-            className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl bg-white/5 text-neongreen"
+            className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl bg-pitch-800/10 dark:bg-white/5 border border-pitch-800/15 dark:border-white/10 text-emerald-800 dark:text-neongreen"
           >
             <Search className="h-4 w-4" />
           </button>
           <button
             onClick={toggleSound}
             aria-label={soundEnabled ? "Mute sound" : "Enable sound"}
-            className={`min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl bg-white/5 ${
-              soundEnabled ? "text-neongreen" : "text-slate-400"
+            className={`min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl bg-pitch-800/10 dark:bg-white/5 border border-pitch-800/15 dark:border-white/10 ${
+              soundEnabled ? "text-emerald-800 dark:text-neongreen" : "text-slate-600 dark:text-slate-400"
             }`}
           >
             {soundEnabled ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
@@ -320,14 +324,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <button
             onClick={() => setBadgesOpen(true)}
             aria-label="Open badges"
-            className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl bg-white/5 text-electriccyan"
+            className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl bg-pitch-800/10 dark:bg-white/5 border border-pitch-800/15 dark:border-white/10 text-teal-800 dark:text-electriccyan"
           >
             <Trophy className="h-4 w-4" />
           </button>
           <button
             onClick={toggleTheme}
             aria-label="Toggle theme"
-            className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl bg-white/5 text-neongreen"
+            className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl bg-pitch-800/10 dark:bg-white/5 border border-pitch-800/15 dark:border-white/10 text-emerald-800 dark:text-neongreen"
           >
             {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
           </button>
@@ -356,7 +360,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* Mobile Bottom Tab Bar with Animated Neon Indicator */}
       <nav
-        className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-void/95 backdrop-blur-xl border-t border-neongreen/25 grid grid-cols-5 text-floodlight"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 dark:bg-void/95 backdrop-blur-xl border-t border-pitch-800/15 dark:border-neongreen/25 grid grid-cols-5 text-pitch-950 dark:text-floodlight transition-colors"
         aria-label="Mobile navigation"
       >
         {mobilePrimary.map((item) => {
@@ -372,13 +376,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 setMoreOpen(false);
               }}
               className={`relative min-h-[56px] flex flex-col items-center justify-center py-2 text-[11px] font-hud font-semibold ${
-                active ? "text-neongreen" : "text-slate-400"
+                active ? "text-emerald-700 dark:text-neongreen" : "text-slate-600 dark:text-slate-400"
               }`}
             >
               {active && (
                 <motion.span
                   layoutId="mobile-neon-tab"
-                  className="absolute top-0 inset-x-3 h-[3px] rounded-full bg-neongreen shadow-neon-green"
+                  className="absolute top-0 inset-x-3 h-[3px] rounded-full bg-emerald-700 dark:bg-neongreen dark:shadow-neon-green"
                   transition={{ type: "spring", stiffness: 380, damping: 30 }}
                 />
               )}
@@ -393,7 +397,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             setMoreOpen((o) => !o);
           }}
           className={`min-h-[56px] flex flex-col items-center justify-center py-2 text-[11px] font-hud font-semibold ${
-            moreOpen ? "text-electriccyan" : "text-slate-400"
+            moreOpen ? "text-teal-700 dark:text-electriccyan" : "text-slate-600 dark:text-slate-400"
           }`}
           aria-expanded={moreOpen}
           aria-label="More pages and settings"
@@ -406,11 +410,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Mobile More Drawer */}
       {moreOpen && (
         <div
-          className="lg:hidden fixed inset-0 z-30 bg-black/70 backdrop-blur-sm flex items-end pb-16"
+          className="lg:hidden fixed inset-0 z-30 bg-black/60 backdrop-blur-sm flex items-end pb-16"
           onClick={() => setMoreOpen(false)}
         >
           <div
-            className="w-full bg-void/95 text-floodlight rounded-t-2xl border-t border-neongreen/40 p-4 space-y-3"
+            className="w-full bg-white dark:bg-void/95 text-pitch-950 dark:text-floodlight rounded-t-2xl border-t border-pitch-800/20 dark:border-neongreen/40 p-4 space-y-3 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="grid grid-cols-2 gap-2.5">
@@ -421,25 +425,25 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     key={item.href}
                     href={item.href}
                     onClick={() => setMoreOpen(false)}
-                    className="min-h-[48px] flex items-center gap-2.5 rounded-xl bg-white/5 border border-white/10 p-3 text-sm font-hud font-semibold hover:border-neongreen/60"
+                    className="min-h-[48px] flex items-center gap-2.5 rounded-xl bg-pitch-800/5 dark:bg-white/5 border border-pitch-800/15 dark:border-white/10 p-3 text-sm font-hud font-semibold hover:border-emerald-700 dark:hover:border-neongreen/60"
                   >
-                    <Icon className="h-4 w-4 text-electriccyan" />
+                    <Icon className="h-4 w-4 text-teal-700 dark:text-electriccyan" />
                     <span>{t(item.labelKey)}</span>
                   </Link>
                 );
               })}
             </div>
-            <div className="flex gap-2 pt-1 border-t border-white/10">
+            <div className="flex gap-2 pt-1 border-t border-pitch-800/10 dark:border-white/10">
               <button
                 onClick={toggleReducedMotion}
-                className="flex-1 min-h-[44px] rounded-xl bg-white/5 border border-white/10 text-xs font-hud flex items-center justify-center gap-1.5 text-electriccyan"
+                className="flex-1 min-h-[44px] rounded-xl bg-pitch-800/5 dark:bg-white/5 border border-pitch-800/15 dark:border-white/10 text-xs font-hud font-bold flex items-center justify-center gap-1.5 text-teal-800 dark:text-electriccyan"
               >
                 <Wind className="h-4 w-4" />
                 {reducedMotion ? "Full FX: OFF" : "Reduce Effects"}
               </button>
               <button
                 onClick={toggleLang}
-                className="flex-1 min-h-[44px] rounded-xl bg-white/5 border border-white/10 text-xs font-hud flex items-center justify-center gap-1.5 text-neongreen"
+                className="flex-1 min-h-[44px] rounded-xl bg-pitch-800/5 dark:bg-white/5 border border-pitch-800/15 dark:border-white/10 text-xs font-hud font-bold flex items-center justify-center gap-1.5 text-emerald-800 dark:text-neongreen"
               >
                 <Languages className="h-4 w-4" />
                 {lang === "en" ? "বাংলা" : "English"}
