@@ -84,21 +84,25 @@ export function FloatingAssistantHud({ enabled }: { enabled: boolean }) {
         {open ? <X className="h-6 w-6 relative z-10" /> : <Bot className="h-6 w-6 relative z-10" />}
       </motion.button>
 
-      {/* HUD Assistant Panel — clamped so header never clips off the top on laptop viewports */}
+      {/* HUD Assistant Panel — explicit fixed positioning (not overridden by hud-surface) */}
       <AnimatePresence>
         {open && (
           <motion.div
-            initial={{ opacity: 0, y: 20, scale: 0.94 }}
+            initial={{ opacity: 0, y: 18, scale: 0.95 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 18, scale: 0.94 }}
-            className="fixed bottom-36 lg:bottom-24 right-4 sm:right-6 z-50 w-[calc(100vw-2rem)] max-w-sm h-[min(480px,calc(100vh-8.5rem))] hud-surface hud-scanlines hud-brackets bg-void/95 text-floodlight border-electriccyan/50 shadow-neon-cyan flex flex-col overflow-hidden"
+            exit={{ opacity: 0, y: 16, scale: 0.95 }}
+            style={{
+              position: "fixed",
+              height: "min(440px, calc(100dvh - 11.5rem))",
+            }}
+            className="inset-x-3 sm:inset-x-auto sm:right-6 bottom-36 lg:bottom-24 z-[60] sm:w-[380px] rounded-2xl backdrop-blur-xl bg-white/95 dark:bg-void/95 text-pitch-950 dark:text-floodlight border border-pitch-800/25 dark:border-electriccyan/50 shadow-2xl dark:shadow-neon-cyan flex flex-col overflow-hidden"
             role="dialog"
             aria-label="Live AI HUD Assistant"
           >
-            <div className="px-4 py-3 border-b border-white/10 flex items-center justify-between shrink-0">
+            <div className="px-4 py-3 border-b border-pitch-800/15 dark:border-white/10 flex items-center justify-between shrink-0">
               <div className="flex items-center gap-2">
-                <Sparkles className="h-4 w-4 text-electriccyan" />
-                <span className="font-display text-xs font-bold tracking-wider uppercase text-electriccyan">
+                <Sparkles className="h-4 w-4 text-teal-700 dark:text-electriccyan" />
+                <span className="font-display text-xs font-bold tracking-wider uppercase text-teal-800 dark:text-electriccyan">
                   PITCHIQ AI HUD
                 </span>
               </div>
@@ -106,14 +110,14 @@ export function FloatingAssistantHud({ enabled }: { enabled: boolean }) {
                 <Link
                   href="/assistant"
                   onClick={() => setOpen(false)}
-                  className="text-[11px] font-hud text-neongreen hover:underline"
+                  className="text-[11px] font-hud font-bold text-emerald-700 dark:text-neongreen hover:underline"
                 >
                   Full Screen
                 </Link>
                 <button
                   onClick={() => setOpen(false)}
                   aria-label="Close AI HUD"
-                  className="text-slate-400 hover:text-white p-1"
+                  className="text-slate-600 dark:text-slate-400 hover:text-pitch-950 dark:hover:text-white p-1"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -122,9 +126,11 @@ export function FloatingAssistantHud({ enabled }: { enabled: boolean }) {
 
             <div className="flex-1 overflow-y-auto hud-scroll p-3.5 space-y-3 text-xs">
               {messages.length === 0 && (
-                <p className="text-slate-400 leading-relaxed">
+                <p className="text-slate-600 dark:text-slate-400 leading-relaxed">
                   Ask me anything grounded in PitchIQ&apos;s 19,109-player database — e.g.{" "}
-                  <span className="text-neongreen">&ldquo;Left-arm spinners from Bangladesh?&rdquo;</span>
+                  <span className="text-emerald-700 dark:text-neongreen font-semibold">
+                    &ldquo;Left-arm spinners from Bangladesh?&rdquo;
+                  </span>
                 </p>
               )}
               {messages.map((m, i) => (
@@ -132,11 +138,11 @@ export function FloatingAssistantHud({ enabled }: { enabled: boolean }) {
                   <div
                     className={`max-w-[85%] rounded-xl px-3 py-2 whitespace-pre-wrap ${
                       m.role === "user"
-                        ? "bg-pitch-800 text-floodlight border border-neongreen/40"
-                        : "bg-white/5 border border-white/10 text-slate-100"
+                        ? "bg-pitch-800 text-white border border-emerald-700/40 dark:border-neongreen/40"
+                        : "bg-pitch-800/5 dark:bg-white/5 border border-pitch-800/15 dark:border-white/10 text-pitch-950 dark:text-slate-100"
                     }`}
                   >
-                    {m.content}
+                    {m.content.replace(/\*\*/g, "")}
                     {m.cited && m.cited.length > 0 && (
                       <div className="mt-2 flex flex-wrap gap-1">
                         {m.cited.slice(0, 3).map((p) => (
@@ -144,7 +150,7 @@ export function FloatingAssistantHud({ enabled }: { enabled: boolean }) {
                             key={p.id}
                             href={`/players/${p.id}`}
                             onClick={() => setOpen(false)}
-                            className="rounded-md bg-electriccyan/15 border border-electriccyan/40 px-2 py-0.5 text-[10px] text-electriccyan hover:bg-electriccyan/25"
+                            className="rounded-md bg-teal-700/15 dark:bg-electriccyan/15 border border-teal-700/40 dark:border-electriccyan/40 px-2 py-0.5 text-[10px] font-semibold text-teal-800 dark:text-electriccyan hover:opacity-80"
                           >
                             {p.fullname}
                           </Link>
@@ -157,13 +163,13 @@ export function FloatingAssistantHud({ enabled }: { enabled: boolean }) {
 
               {/* Typing Waveform Animation */}
               {loading && (
-                <div className="flex items-center gap-1.5 px-2 py-1 text-electriccyan" aria-label="AI thinking">
+                <div className="flex items-center gap-1.5 px-2 py-1 text-teal-700 dark:text-electriccyan" aria-label="AI thinking">
                   {[0, 1, 2, 3, 4].map((bar) => (
                     <motion.span
                       key={bar}
                       animate={{ height: ["6px", "18px", "6px"] }}
                       transition={{ duration: 0.7, repeat: Infinity, delay: bar * 0.12 }}
-                      className="w-1 rounded-full bg-electriccyan inline-block"
+                      className="w-1 rounded-full bg-teal-700 dark:bg-electriccyan inline-block"
                     />
                   ))}
                   <span className="ml-1.5 font-hud text-[11px] uppercase tracking-wider">Querying HUD...</span>
@@ -172,19 +178,19 @@ export function FloatingAssistantHud({ enabled }: { enabled: boolean }) {
               <div ref={endRef} />
             </div>
 
-            <form onSubmit={handleSend} className="p-2.5 border-t border-white/10 flex gap-2 shrink-0">
+            <form onSubmit={handleSend} className="p-2.5 border-t border-pitch-800/15 dark:border-white/10 flex gap-2 shrink-0">
               <input
                 type="text"
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 placeholder="Ask Cricket AI..."
-                className="flex-1 min-h-[40px] rounded-xl bg-white/5 border border-white/15 px-3 text-xs text-white focus:outline-none focus:border-electriccyan"
+                className="flex-1 min-h-[42px] rounded-xl bg-pitch-800/5 dark:bg-white/5 border border-pitch-800/20 dark:border-white/15 px-3 text-xs text-pitch-950 dark:text-white focus:outline-none focus:border-emerald-700 dark:focus:border-electriccyan"
               />
               <button
                 type="submit"
                 disabled={loading || !input.trim()}
                 aria-label="Send message"
-                className="min-h-[40px] min-w-[40px] rounded-xl bg-neongreen text-void flex items-center justify-center font-bold disabled:opacity-40"
+                className="min-h-[42px] min-w-[42px] rounded-xl bg-emerald-700 dark:bg-neongreen text-white dark:text-void flex items-center justify-center font-bold disabled:opacity-40"
               >
                 <Send className="h-4 w-4" />
               </button>
