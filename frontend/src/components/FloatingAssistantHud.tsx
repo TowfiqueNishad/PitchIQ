@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { Bot, Send, Sparkles, X } from "lucide-react";
 import { api } from "@/lib/api";
@@ -15,11 +16,20 @@ interface Msg {
 }
 
 export function FloatingAssistantHud({ enabled }: { enabled: boolean }) {
+  const pathname = usePathname();
   const { playSfx, haptic, reducedMotion } = useEffects();
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState("");
   const [messages, setMessages] = useState<Msg[]>([]);
   const [loading, setLoading] = useState(false);
+  const endRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages, loading]);
+
+  // Hide the floating drawer when already on the full-screen /assistant page
+  if (!enabled || pathname === "/assistant") return null;
 
   const toggle = () => {
     haptic(10);
@@ -47,15 +57,13 @@ export function FloatingAssistantHud({ enabled }: { enabled: boolean }) {
         ...prev,
         {
           role: "assistant",
-          content: err instanceof Error ? err.message : "Assistant unavailable.",
+          content: err instanceof Error ? err.message : "Assistant unavailable. Please try again.",
         },
       ]);
     } finally {
       setLoading(false);
     }
   };
-
-  if (!enabled) return null;
 
   return (
     <>
@@ -76,35 +84,43 @@ export function FloatingAssistantHud({ enabled }: { enabled: boolean }) {
         {open ? <X className="h-6 w-6 relative z-10" /> : <Bot className="h-6 w-6 relative z-10" />}
       </motion.button>
 
-      {/* HUD Assistant Panel */}
+      {/* HUD Assistant Panel — clamped so header never clips off the top on laptop viewports */}
       <AnimatePresence>
         {open && (
           <motion.div
             initial={{ opacity: 0, y: 20, scale: 0.94 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 18, scale: 0.94 }}
-            className="fixed bottom-36 lg:bottom-24 right-4 sm:right-6 z-50 w-[calc(100vw-2rem)] max-w-sm hud-surface hud-scanlines hud-brackets bg-void/95 text-floodlight border-electriccyan/50 shadow-neon-cyan flex flex-col overflow-hidden"
-            style={{ maxHeight: "70vh" }}
+            className="fixed bottom-36 lg:bottom-24 right-4 sm:right-6 z-50 w-[calc(100vw-2rem)] max-w-sm h-[min(480px,calc(100vh-8.5rem))] hud-surface hud-scanlines hud-brackets bg-void/95 text-floodlight border-electriccyan/50 shadow-neon-cyan flex flex-col overflow-hidden"
             role="dialog"
             aria-label="Live AI HUD Assistant"
           >
-            <div className="px-4 py-3 border-b border-white/10 flex items-center justify-between">
+            <div className="px-4 py-3 border-b border-white/10 flex items-center justify-between shrink-0">
               <div className="flex items-center gap-2">
                 <Sparkles className="h-4 w-4 text-electriccyan" />
                 <span className="font-display text-xs font-bold tracking-wider uppercase text-electriccyan">
                   PITCHIQ AI HUD
                 </span>
               </div>
-              <Link
-                href="/assistant"
-                onClick={() => setOpen(false)}
-                className="text-[11px] font-hud text-neongreen hover:underline"
-              >
-                Full Screen
-              </Link>
+              <div className="flex items-center gap-2">
+                <Link
+                  href="/assistant"
+                  onClick={() => setOpen(false)}
+                  className="text-[11px] font-hud text-neongreen hover:underline"
+                >
+                  Full Screen
+                </Link>
+                <button
+                  onClick={() => setOpen(false)}
+                  aria-label="Close AI HUD"
+                  className="text-slate-400 hover:text-white p-1"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-3.5 space-y-3 text-xs">
+            <div className="flex-1 overflow-y-auto hud-scroll p-3.5 space-y-3 text-xs">
               {messages.length === 0 && (
                 <p className="text-slate-400 leading-relaxed">
                   Ask me anything grounded in PitchIQ&apos;s 19,109-player database — e.g.{" "}
@@ -153,9 +169,10 @@ export function FloatingAssistantHud({ enabled }: { enabled: boolean }) {
                   <span className="ml-1.5 font-hud text-[11px] uppercase tracking-wider">Querying HUD...</span>
                 </div>
               )}
+              <div ref={endRef} />
             </div>
 
-            <form onSubmit={handleSend} className="p-2.5 border-t border-white/10 flex gap-2">
+            <form onSubmit={handleSend} className="p-2.5 border-t border-white/10 flex gap-2 shrink-0">
               <input
                 type="text"
                 value={input}

@@ -115,13 +115,28 @@ def _execute_tool(
     try:
         if name == "search_players":
             limit = max(1, min(10, int(args.get("limit") or 5)))
+            raw_bowl = args.get("bowlingstyle")
+            if isinstance(raw_bowl, str):
+                rb = raw_bowl.strip().lower()
+                if "left" in rb and ("spin" in rb or "orthodox" in rb):
+                    raw_bowl = "slow-left-arm"
+                elif "chinaman" in rb or ("left" in rb and "wrist" in rb):
+                    raw_bowl = "left-arm-chinaman"
+                elif "leg" in rb and "spin" in rb:
+                    raw_bowl = "legbreak"
+                elif "off" in rb and "spin" in rb:
+                    raw_bowl = "offbreak"
+                elif "fast" in rb or "pace" in rb or "seam" in rb:
+                    raw_bowl = "pace"
+                elif "spin" in rb:
+                    raw_bowl = "spin"
             res = search_players(
                 db,
                 q=args.get("q"),
                 country=args.get("country"),
                 role=args.get("role"),
                 battingstyle=args.get("battingstyle"),
-                bowlingstyle=args.get("bowlingstyle"),
+                bowlingstyle=raw_bowl,
                 age_min=args.get("age_min"),
                 age_max=args.get("age_max"),
                 sort_by="confidence",
@@ -229,10 +244,13 @@ async def _chat_gemini(
     traces: List[AssistantToolTrace],
     cited_map: Dict[int, PlayerSummary],
 ) -> str:
-    # "gemini-flash-latest" tracks Google's current Flash model, so the default
-    # does not break when a dated model is retired. Override with LLM_MODEL.
-    model = settings.llm_model or "gemini-flash-latest"
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+    # Prefer fast Gemini Flash models with thinkingBudget=0 so tool-calling replies
+    # finish in ~2-4s instead of 60s+ (avoiding Render/Cloudflare gateway timeouts).
+    candidate_models = (
+        [settings.llm_model]
+        if settings.llm_model
+        else ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-flash-latest"]
+    )
     # Send the key as a header, never in the URL: httpx error messages include the
     # full URL, so a ?key= query parameter would leak the key into logs/responses.
     headers = {"x-goog-api-key": settings.effective_llm_api_key}
@@ -244,16 +262,47 @@ async def _chat_gemini(
 
     tools_payload = [{"functionDeclarations": TOOL_SPECS}]
 
-    async with httpx.AsyncClient(timeout=120.0) as client:
+    async with httpx.AsyncClient(timeout=30.0) as client:
+        active_model = candidate_models[0]
+
+        async def _post_gemini(payload: Dict[str, Any]) -> Dict[str, Any]:
+            nonlocal active_model
+            last_exc: Exception | None = None
+            models_to_try = [active_model] + [m for m in candidate_models if m != active_model]
+            for m in models_to_try:
+                url = f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent"
+                gen_cfg: Dict[str, Any] = {"maxOutputTokens": 1024, "temperature": 0.4}
+                if "2.5" in m or "latest" in m:
+                    gen_cfg["thinkingConfig"] = {"thinkingBudget": 0}
+                body = {**payload, "generationConfig": gen_cfg}
+                try:
+                    resp = await client.post(url, headers=headers, json=body)
+                    if resp.status_code == 400 and "thinkingConfig" in gen_cfg:
+                        # Retry once without thinkingConfig for models that don't support it
+                        body = {**payload, "generationConfig": {"maxOutputTokens": 1024, "temperature": 0.4}}
+                        resp = await client.post(url, headers=headers, json=body)
+                    if resp.status_code in (404, 429, 503) and m != models_to_try[-1]:
+                        logger.warning("Gemini model %s returned %s, trying fallback", m, resp.status_code)
+                        continue
+                    resp.raise_for_status()
+                    active_model = m
+                    return resp.json()
+                except Exception as exc:
+                    last_exc = exc
+                    if m != models_to_try[-1]:
+                        logger.warning("Gemini model %s failed (%s), trying fallback", m, type(exc).__name__)
+                        continue
+            assert last_exc is not None
+            raise last_exc
+
         for _ in range(4):
-            body = {
-                "systemInstruction": {"parts": [{"text": SYSTEM_PROMPT}]},
-                "contents": contents,
-                "tools": tools_payload,
-            }
-            resp = await client.post(url, headers=headers, json=body)
-            resp.raise_for_status()
-            data = resp.json()
+            data = await _post_gemini(
+                {
+                    "systemInstruction": {"parts": [{"text": SYSTEM_PROMPT}]},
+                    "contents": contents,
+                    "tools": tools_payload,
+                }
+            )
             candidate = data.get("candidates", [{}])[0]
             content = candidate.get("content", {})
             parts = content.get("parts", [])

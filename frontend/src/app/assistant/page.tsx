@@ -93,8 +93,8 @@ export default function AssistantPage() {
       </div>
 
       {/* Chat Container */}
-      <div className="stadium-card p-4 sm:p-6 flex flex-col min-h-[520px]">
-        <div className="flex-1 space-y-4 overflow-y-auto mb-4">
+      <div className="stadium-card p-4 sm:p-6 flex flex-col h-[calc(100vh-12rem)] min-h-[420px] max-h-[680px]">
+        <div className="flex-1 space-y-4 overflow-y-auto hud-scroll mb-4 pr-1">
           {messages.length === 0 && (
             <div className="py-8 text-center space-y-4">
               <Sparkles className="h-10 w-10 mx-auto text-amberboard" />

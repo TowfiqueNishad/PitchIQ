@@ -190,7 +190,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </button>
         </div>
 
-        <nav className="flex-1 overflow-y-auto px-3 py-3 space-y-1" aria-label="Main navigation">
+        <nav className="flex-1 overflow-y-auto hud-scroll px-3 py-2 space-y-0.5" aria-label="Main navigation">
           {visibleNav.map((item) => {
             const Icon = item.icon;
             const active = isActive(item.href);
@@ -199,14 +199,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 key={item.href}
                 href={item.href}
                 onClick={() => playSfx("tick")}
-                className={`relative min-h-[44px] flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all ${
+                className={`relative min-h-[38px] flex items-center gap-3 px-3.5 py-2 rounded-xl text-sm font-medium transition-all ${
                   active
                     ? "bg-pitch-800/70 text-neongreen border border-neongreen/50 shadow-neon-green"
                     : "text-slate-300 hover:bg-white/5 hover:text-floodlight"
                 }`}
               >
                 <Icon className={`h-4 w-4 shrink-0 ${active ? "text-neongreen" : "text-electriccyan/80"}`} />
-                <span className="font-hud text-base tracking-wide">{t(item.labelKey)}</span>
+                <span className="font-hud text-sm tracking-wide">{t(item.labelKey)}</span>
               </Link>
             );
           })}
